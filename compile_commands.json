@@ -1,0 +1,54 @@
+[
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-c",
+      "-Og",
+      "-g3",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Wconversion",
+      "-std=c23",
+      "-pedantic",
+      "-fPIE",
+      "-fstack-protector-strong",
+      "-fsanitize=address",
+      "-fno-omit-frame-pointer",
+      "-fno-common",
+      "-fsanitize=address",
+      "-o",
+      "bin/debug/mengine",
+      "src/utils/arena.c"
+    ],
+    "directory": "/home/dregos/projects/mengine",
+    "file": "/home/dregos/projects/mengine/src/utils/arena.c",
+    "output": "/home/dregos/projects/mengine/bin/debug/mengine"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-c",
+      "-Og",
+      "-g3",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Wconversion",
+      "-std=c23",
+      "-pedantic",
+      "-fPIE",
+      "-fstack-protector-strong",
+      "-fsanitize=address",
+      "-fno-omit-frame-pointer",
+      "-fno-common",
+      "-fsanitize=address",
+      "-o",
+      "bin/debug/mengine",
+      "src/main.c"
+    ],
+    "directory": "/home/dregos/projects/mengine",
+    "file": "/home/dregos/projects/mengine/src/main.c",
+    "output": "/home/dregos/projects/mengine/bin/debug/mengine"
+  }
+]
