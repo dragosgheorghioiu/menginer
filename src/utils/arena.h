@@ -22,7 +22,7 @@ void *arena_alloc_aligned_(Arena *arena, usize size, usize align);
 Arena arena_init_sized(usize capacity);
 Arena arena_init();
 void arena_clear(Arena *arena);
-void arena_free(Arena *arena);
+void arena_release(Arena *arena);
 
 void arena_pop(Arena *arena, usize size);
 void arena_pop_to(Arena *arena, u8 *pos);

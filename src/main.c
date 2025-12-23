@@ -38,7 +38,7 @@ int main()
     int *arr = func1(&a);
     func2(arr);
 
-    arena_free(&a);
+    arena_release(&a);
 
     return 0;
 }

@@ -50,7 +50,7 @@ Arena arena_init_sized(usize capacity)
 
 Arena arena_init()
 {
-    return arena_init_sized(Gigabytes(1));
+    return arena_init_sized(GB(1));
 }
 
 void arena_clear(Arena *arena)
