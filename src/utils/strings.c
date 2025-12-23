@@ -1,26 +1,50 @@
 #include "strings.h"
+#include <string.h>
 
 // constructors
-string str(u8* str, usize size) {
-  return (string) {
-    .str = str,
-    .size = size
-  };
+string str(u8 *str, usize size)
+{
+    return (string){.str = str, .size = size};
 }
 
-string str_cstring(void *cstr) {
-  for (;;)
-  return 
+string str_cstring(u8 *cstr)
+{
+    u8 *curr = cstr;
+    for (; *curr++;)
+        ;
+
+    // without '\0'
+    usize size = (usize)(curr - cstr - 1);
+
+    return (string){.str = cstr, .size = size};
 }
-string str_zeroes(usize size);
 
-string_array str_array();
+string str_cstring_cp(Arena *arena, u8 *cstr)
+{
+    u8 *curr = cstr;
+    for (; *curr++;)
+        ;
 
-// string array functions
-void string_array_push(string_array str_arr, string str);
-string string_array_pop(string_array str_arr);
-void string_array_release(string_array str_arr);
+    // without '\0'
+    usize size = (usize)(curr - cstr - 1);
 
-string string_array_join(string_array str_arr);
-string_array string_split(string str);
+    u8 *new_str = (u8 *)(arena_push(arena, size));
+    memcpy(new_str, cstr, size);
 
+    return (string){.str = new_str, .size = size};
+}
+
+string_array str_array(string *strs, usize size, usize capacity)
+{
+    return (string_array){.capacity = capacity, .size = size, .strs = strs};
+}
+
+// string list functions
+string_list str_list(string_list_node *node)
+{
+    if (node == nullptr)
+    {
+        return (string_list){.first = node, .last = node, .count = 0, .total_size = 0};
+    }
+    return (string_list){.first = node, .last = node, .count = 1, .total_size = node->str->size};
+}
