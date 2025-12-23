@@ -1,1 +1,8 @@
 BasedOnStyle: Microsoft
+AlignConsecutiveAssignments: Consecutive
+AlignAfterOpenBracket: true
+
+
+# breaks the others
+# BreakAfterReturnType: RTBS_All
+# IncludeBlocks: IBS_Merge

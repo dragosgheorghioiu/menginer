@@ -12,6 +12,7 @@ case $1 in
       -fsanitize=address
       -fno-omit-frame-pointer
       -fno-common
+      -D_GNU_SOURCE
     "
     LDFLAGS="
       -pie
@@ -30,6 +31,7 @@ case $1 in
       -fPIE
       -fstack-protector-strong
       -fno-common
+      -D_GNU_SOURCE
     "
     LDFLAGS="
       -pie
