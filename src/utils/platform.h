@@ -111,4 +111,12 @@ typedef struct f64_array_
 #define GB(n)  (((u64)(n)) << 30)
 #define TB(n)  (((u64)(n)) << 40)
 
+
+// clamps
+#define MIN(A,B) (((A)<(B))?(A):(B))
+#define MAX(A,B) (((A)>(B))?(A):(B))
+#define CLAMP_TOP(A,X) Min(A,X)
+#define CLAMP_BOT(X,B) Max(X,B)
+#define CLAMP(A,X,B) (((X)<(A))?(A):((X)>(B))?(B):(X))
+
 #endif // PLATFORM_H

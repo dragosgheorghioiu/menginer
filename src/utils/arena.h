@@ -11,7 +11,7 @@ typedef struct Arena
     usize commit_pos;
 } Arena;
 
-#define DEFAULT_COMMIT_SIZE 8 * 1024
+const u32 DEFAULT_COMMIT_SIZE = 8 * 1024;
 
 void *arena_alloc_aligned_(Arena *arena, usize size, usize align);
 
