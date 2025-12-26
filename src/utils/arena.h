@@ -2,32 +2,58 @@
 #define ARENA_H
 
 #include "platform.h"
+#include <assert.h>
 
-typedef struct Arena
-{
-    u8 *buf;
-    usize capacity;
-    usize alloc_pos;
-    usize commit_pos;
-} Arena;
+internal inline b32 is_power_of_two(u64 x) {
+  return (x != 0) && (x & (x - 1)) == 0;
+}
 
-const u32 DEFAULT_COMMIT_SIZE = 8 * 1024;
+internal inline u64 align_forward(u64 ptr, u64 align) {
+  assert(is_power_of_two(align));
+  return (ptr + (align - 1)) & ~(align - 1);
+}
 
-void *arena_alloc_aligned_(Arena *arena, usize size, usize align);
+typedef struct ArenaParams ArenaParams;
+struct ArenaParams {
+  u64 comm_size;
+  u64 res_size;
+  b32 chain;
+};
 
-Arena arena_init_sized(usize capacity);
-Arena arena_init();
-void arena_clear(Arena *arena);
-void arena_release(Arena *arena);
+typedef struct Arena Arena;
+struct Arena {
+  Arena *prev;
+  Arena *current;
+  usize res_size;
+  usize comm_size;
+  usize base_pos;
+  usize res;
+  usize pos;
+  usize cmt_pos;
+  b32 chain;
+};
 
-#define arena_push(arena, size) arena_alloc_aligned_((arena), (size), (alignof(max_align_t)))
-#define arena_push_array(arena, type, count)                                                                           \
-    (type *)arena_alloc_aligned_((arena), sizeof(type) * (count), (alignof(max_align_t)))
+global_variable constexpr u32 arena_header_size    = sizeof(Arena);
+global_variable constexpr u64 default_reserve_size = MB(64);
+global_variable constexpr u64 default_commit_size  = KB(64);
 
-void arena_pop(Arena *arena, usize size);
-void arena_pop_to(Arena *arena, u8 *pos);
+internal Arena *arena_alloc_(ArenaParams *params);
+#define arena_alloc(...)                                                       \
+  arena_alloc_(&(ArenaParams){.comm_size = default_commit_size,                \
+                              .res_size  = default_reserve_size,               \
+                              .chain     = true})
 
-u8 is_power_of_two(usize x);
-usize align_forward(usize ptr, usize align);
+internal void arena_clear(Arena *arena);
+
+internal void *arena_push(Arena *arena, u64 size, u64 align, b32 zeroes);
+#define arena_push_array_no_zero_aligned(a, T, c, align) (T *)arena_push((a), sizeof(T)*(c), (align), (0))
+#define arena_push_array_aligned(a, T, c, align) (T *)arena_push((a), sizeof(T)*(c), (align), (1))
+#define arena_push_array_no_zero(a, T, c) arena_push_array_no_zero_aligned(a, T, c, MAX(8, alignof(T)))
+#define arena_push_array(a, T, c) arena_push_array_aligned(a, T, c, MAX(8, alignof(T)))
+
+#define arena_push_struct(a, T) (T *)arena_push((a), (sizeof(T)), MAX(8, alignof(T)), (1))
+#define arena_push_struct_no_zero(a, T) (T *)arena_push((a), (sizeof(T)), MAX(8, alignof(T)), (0))
+
+internal void arena_pop_to(Arena *arena, u64 pos);
 
 #endif // ARENA_H

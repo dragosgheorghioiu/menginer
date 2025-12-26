@@ -1,27 +1,42 @@
 #include <assert.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/mman.h>
+#include <unistd.h>
 
 #include "os.h"
 
-void *OS_MemoryReserve(usize size)
-{
-    void *mem = mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    assert(mem != MAP_FAILED);
-    return mem;
+internal void *os_memory_reserve(u64 size) {
+  void *mem = mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+  assert(mem != MAP_FAILED);
+  return mem;
 }
 
-void OS_MemoryCommit(void *ptr, usize size)
-{
-    mprotect(ptr, size, PROT_READ | PROT_WRITE);
+internal void os_memory_commit(void *ptr, u64 size) {
+  int rc = mprotect(ptr, size, PROT_READ | PROT_WRITE);
+  // TODO: should do logging here
+  assert(rc == 0);
 }
 
-void OS_MemoryUncommit(void *ptr, usize size)
-{
-    madvise(ptr, size, MADV_DONTNEED);
-    mprotect(ptr, size, PROT_NONE);
+internal void os_memory_uncommit(void *ptr, u64 size) {
+  madvise(ptr, size, MADV_DONTNEED);
+  mprotect(ptr, size, PROT_NONE);
+  // TODO: should do logging here
 }
 
-void OS_MemoryRelease(void *ptr, usize size)
-{
-    munmap(ptr, size);
+internal void os_memory_release(void *ptr, u64 size) { munmap(ptr, size); }
+
+internal void os_memset_zero(void *ptr, u64 size) { memset(ptr, 0, size); }
+
+internal void os_abort(i32 exit_code) { exit(exit_code); }
+
+internal u64 os_get_page_size() {
+  i64 size = sysconf(_SC_PAGESIZE);
+  if (size <= 0) {
+    // TODO: logging
+    return 0;
+  }
+  return (u64)size;
 }
+
+internal void os_get_info() { os_info.page_size = os_get_page_size(); }

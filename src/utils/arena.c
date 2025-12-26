@@ -1,84 +1,105 @@
 #include "arena.h"
 
-#include <assert.h>
-#include <string.h>
-#include <sys/mman.h>
-
 #include "os.h"
 #include "platform.h"
 
-u8 is_power_of_two(usize x)
-{
-    return (x != 0) && (x & (x - 1)) == 0;
+internal Arena *arena_alloc_(ArenaParams *params) {
+  u64 commit_size = params->comm_size;
+  u64 res_size    = params->res_size;
+
+  commit_size = align_forward(commit_size, os_info.page_size);
+  res_size    = align_forward(res_size, os_info.page_size);
+
+  // commit base position
+  void *base = os_memory_reserve(res_size);
+  os_memory_commit(base, commit_size);
+
+  Arena *arena     = (Arena *)base;
+  arena->current   = arena;
+  arena->prev      = 0;
+  arena->base_pos  = 0;
+  arena->pos       = arena_header_size;
+  arena->cmt_pos   = commit_size;
+  arena->comm_size = commit_size;
+  arena->res       = res_size;
+  arena->res_size  = res_size;
+  arena->chain     = params->chain;
+
+  return arena;
 }
 
-usize align_forward(usize ptr, usize align)
-{
-    assert(is_power_of_two(align));
-    return (ptr + (align - 1)) & ~(align - 1);
-}
+internal void *arena_push(Arena *arena, u64 size, u64 align, b32 zeroes) {
+  Arena *current  = arena->current;
+  u64 pos_aligned = align_forward(current->pos, align);
+  u64 new_pos     = pos_aligned + size;
 
-void *arena_alloc_aligned_(Arena *arena, usize size, usize align)
-{
-    usize aligned_offset = align_forward(arena->alloc_pos, align);
-    usize needed         = aligned_offset + size;
+  // chaining
+  if (current->res < new_pos && arena->chain) {
+    u64 res_size    = current->res_size;
+    u64 commit_size = current->comm_size;
 
-    if (needed > arena->commit_pos)
-    {
-        usize commit_end  = align_forward(needed, DEFAULT_COMMIT_SIZE);
-        usize commit_size = commit_end - arena->commit_pos;
-
-        assert(commit_end <= arena->capacity);
-
-        OS_MemoryCommit(arena->buf + arena->commit_pos, commit_size);
-        arena->commit_pos += commit_size;
+    // reserve more for the next block only if needed
+    if (size + arena_header_size > res_size) {
+      res_size    = align_forward(size + arena_header_size, align);
+      commit_size = align_forward(size + arena_header_size, align);
     }
 
-    void *mem        = arena->buf + aligned_offset;
-    arena->alloc_pos = aligned_offset + size;
-    return mem;
+    Arena *new_block = arena_alloc_(&(ArenaParams){
+        .res_size = res_size, .comm_size = commit_size, .chain = true});
+
+    new_block->base_pos = current->base_pos + current->res_size;
+
+    new_block->prev = current;
+    arena->current  = new_block;
+    current         = new_block;
+
+    pos_aligned = align_forward(current->pos, align);
+    new_pos     = pos_aligned + size;
+  }
+
+  if (new_pos > current->res) {
+    // TODO: logging
+    os_abort(1);
+  }
+
+  // commit pages
+  if (current->cmt_pos < new_pos) {
+    u64 new_comm_pos = new_pos + (current->comm_size - 1);
+    new_comm_pos -= new_comm_pos % current->comm_size;
+    u64 cmt_size = new_comm_pos - current->cmt_pos;
+    u8 *cmt_ptr  = (u8 *)current + current->cmt_pos;
+
+    os_memory_commit(cmt_ptr, cmt_size);
+
+    current->cmt_pos = new_comm_pos;
+  }
+
+  // move within the current block
+  void *result = (u8 *)current + pos_aligned;
+  current->pos = new_pos;
+
+  if (zeroes) {
+    os_memset_zero(result, size);
+  }
+
+  return result;
 }
 
-Arena arena_init_sized(usize capacity)
-{
-    Arena arena = (Arena){0};
-    arena.capacity = capacity;
-    arena.buf      = OS_MemoryReserve(capacity);
+internal void arena_pop_to(Arena *arena, u64 pos) {
+  u64 offset_pos = CLAMP_BOT(arena_header_size, pos);
+  Arena *current = arena->current;
 
-    return arena;
+  for (Arena *prev = 0; current->base_pos >= offset_pos; current = prev) {
+    prev = current->prev;
+    os_memory_release(current, current->res);
+  }
+  arena->current = current;
+  u64 new_pos    = offset_pos - current->base_pos;
+  current->pos   = new_pos;
 }
 
-Arena arena_init()
-{
-    return arena_init_sized(GB(1));
-}
+internal void arena_clear(Arena *arena) { arena_pop_to(arena, 0); }
 
-void arena_clear(Arena *arena)
-{
-    arena->alloc_pos = 0;
-}
-
-void arena_pop(Arena *arena, usize size)
-{
-    assert(size <= arena->capacity);
-    arena->alloc_pos -= size;
-}
-
-void arena_pop_to(Arena *arena, u8 *pos)
-{
-    assert(pos >= arena->buf);
-    assert(pos <= arena->buf + arena->alloc_pos);
-    arena->alloc_pos = (usize)(pos - arena->buf);
-}
-
-void arena_release(Arena *arena)
-{
-    if (arena->buf)
-    {
-        OS_MemoryRelease(arena->buf, arena->capacity);
-        arena->buf = NULL;
-    }
-    arena->capacity   = 0;
-    arena->alloc_pos  = 0;
-    arena->commit_pos = 0;
+internal u64 arena_pos(Arena *arena) {
+  return arena->current->base_pos + arena->current->pos;
 }

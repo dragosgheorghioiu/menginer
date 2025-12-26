@@ -1,4 +1,3 @@
-BasedOnStyle: Microsoft
 AlignConsecutiveAssignments: Consecutive
 AlignAfterOpenBracket: true
 

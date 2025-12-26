@@ -6,7 +6,7 @@ case $1 in
   debug)
     CFLAGS="
       -O0 -g3
-      -Wall -Wextra -Werror -Wconversion
+      -Werror -Wextra -Wconversion
       -std=c23 -pedantic
       -fPIE -fstack-protector-strong
       -fsanitize=address

@@ -3,9 +3,25 @@
 
 #include "platform.h"
 
-void *OS_MemoryReserve(usize capacity);
-void OS_MemoryCommit(void *ptr, usize size);
-void OS_MemoryUncommit(void *ptr, usize size);
-void OS_MemoryRelease(void *ptr, usize size);
+typedef struct OSInfo OSInfo;
+struct OSInfo {
+  u64 page_size;
+};
+
+global_variable OSInfo os_info;
+
+// memory internals
+internal void *os_memory_reserve(u64 capacity);
+internal void os_memory_commit(void *ptr, u64 size);
+internal void os_memory_uncommit(void *ptr, u64 size);
+internal void os_memory_release(void *ptr, u64 size);
+internal void os_memset_zero(void *ptr, u64 size);
+
+// abort
+internal void os_abort(i32 exit_code);
+
+// os info
+internal void os_get_info(void);
+internal u64 os_get_page_size(void);
 
 #endif // OS_H_
