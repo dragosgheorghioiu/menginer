@@ -1,0 +1,6 @@
+[submodule "src/third_party/glfw"]
+	path = src/third_party/glfw
+	url = https://github.com/glfw/glfw
+[submodule "src/third_party/volk"]
+	path = src/third_party/volk
+	url = https://github.com/zeux/volk/
