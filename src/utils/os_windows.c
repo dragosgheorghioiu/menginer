@@ -1,29 +1,52 @@
+#include "platform.h"
 #define WIN32_LEAN_AND_MEAN
-#include "os.h"
 #include <assert.h>
+#include <stdlib.h>
+#include <string.h>
 #include <windows.h>
+#include "os.h"
 
-void *OS_MemoryReserve(usize size)
-{
-    void *ptr = VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_NOACCESS);
-    assert(ptr != NULL);
-    return ptr;
+internal void *os_memory_reserve(u64 size) {
+  void *mem = VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_NOACCESS);
+  assert(mem != NULL);
+  return mem;
 }
 
-void OS_MemoryCommit(void *ptr, usize size)
-{
-    void *res = VirtualAlloc(ptr, size, MEM_COMMIT, PAGE_READWRITE);
-    assert(res != NULL);
+internal void os_memory_commit(void *ptr, u64 size) {
+  void *result = VirtualAlloc(ptr, size, MEM_COMMIT, PAGE_READWRITE);
+  // TODO: should do logging here
+  assert(result != NULL);
+  UNUSED(result);
 }
 
-void OS_MemoryUncommit(void *ptr, usize size)
-{
-    BOOL success = VirtualFree(ptr, size, MEM_DECOMMIT);
-    assert(success);
+internal void os_memory_uncommit(void *ptr, u64 size) {
+  BOOL success = VirtualFree(ptr, size, MEM_DECOMMIT);
+  // TODO: should do logging here
+  assert(success);
+  UNUSED(success);
 }
 
-void OS_MemoryRelease(void *ptr, usize size)
-{
-    BOOL success = VirtualFree(ptr, 0, MEM_RELEASE);
-    assert(success);
+internal void os_memory_release(void *ptr, u64 size) {
+  (void)size;
+  BOOL success = VirtualFree(ptr, 0, MEM_RELEASE);
+  assert(success);
+  UNUSED(success);
+}
+
+internal void os_memset_zero(void *ptr, u64 size) { 
+  memset(ptr, 0, size); 
+}
+
+internal void os_abort(i32 exit_code) { 
+  exit(exit_code); 
+}
+
+internal u64 os_get_page_size() {
+  SYSTEM_INFO si;
+  GetSystemInfo(&si);
+  return (u64)si.dwPageSize;
+}
+
+internal void os_get_info() { 
+  os_info.page_size = os_get_page_size(); 
 }

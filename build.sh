@@ -123,7 +123,9 @@ case $1 in
     ;;
 
   *)
-    echo "invalid argument"
+    echo "Invalid argument: $1"
+    echo 'Usage: ./build.sh [debug|release]'
+
     exit 1
     ;;
 esac

@@ -33,26 +33,26 @@ struct Arena {
   b32 chain;
 };
 
-global_variable constexpr u32 arena_header_size    = sizeof(Arena);
-global_variable constexpr u64 default_reserve_size = MB(64);
-global_variable constexpr u64 default_commit_size  = KB(64);
+global_variable const u32 arena_header_size    = sizeof(Arena);
+global_variable const u64 default_reserve_size = MB(64);
+global_variable const u64 default_commit_size  = KB(64);
 
 internal Arena *arena_alloc_(ArenaParams *params);
 #define arena_alloc(...)                                                       \
   arena_alloc_(&(ArenaParams){.comm_size = default_commit_size,                \
                               .res_size  = default_reserve_size,               \
-                              .chain     = true})
+                              .chain     = 1})
 
 internal void arena_clear(Arena *arena);
 
 internal void *arena_push(Arena *arena, u64 size, u64 align, b32 zeroes);
 #define arena_push_array_no_zero_aligned(a, T, c, align) (T *)arena_push((a), sizeof(T)*(c), (align), (0))
 #define arena_push_array_aligned(a, T, c, align) (T *)arena_push((a), sizeof(T)*(c), (align), (1))
-#define arena_push_array_no_zero(a, T, c) arena_push_array_no_zero_aligned(a, T, c, MAX(8, alignof(T)))
-#define arena_push_array(a, T, c) arena_push_array_aligned(a, T, c, MAX(8, alignof(T)))
+#define arena_push_array_no_zero(a, T, c) arena_push_array_no_zero_aligned(a, T, c, MAX(8, _Alignof(T)))
+#define arena_push_array(a, T, c) arena_push_array_aligned(a, T, c, MAX(8, _Alignof(T)))
 
-#define arena_push_struct(a, T) (T *)arena_push((a), (sizeof(T)), MAX(8, alignof(T)), (1))
-#define arena_push_struct_no_zero(a, T) (T *)arena_push((a), (sizeof(T)), MAX(8, alignof(T)), (0))
+#define arena_push_struct(a, T) (T *)arena_push((a), (sizeof(T)), MAX(8, _Alignof(T)), (1))
+#define arena_push_struct_no_zero(a, T) (T *)arena_push((a), (sizeof(T)), MAX(8, _Alignof(T)), (0))
 
 internal void arena_pop_to(Arena *arena, u64 pos);
 

@@ -33,7 +33,7 @@ string_array str_array(string *strs, usize size, usize capacity) {
 
 // string list functions
 string_list str_list(string_list_node *node) {
-  if (node == nullptr) {
+  if (node == NULL) {
     return (string_list){
         .first = node, .last = node, .count = 0, .total_size = 0};
   }
@@ -120,7 +120,7 @@ string str_list_join(Arena *arena, string_list *strl, string *sep) {
 string_list str_split_list(Arena *arena, string *str, string *sep) {
   u8 *l            = str->str;
   u8 *end          = l + str->size;
-  string_list strl = str_list(nullptr);
+  string_list strl = str_list(NULL);
 
   for (; l < end;) {
     u8 is_sep = 0;

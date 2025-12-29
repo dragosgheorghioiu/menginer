@@ -43,4 +43,7 @@ typedef u32 b32;
 #define CLAMP_BOT(X,B) MAX(X,B)
 #define CLAMP(A,X,B) (((X)<(A))?(A):((X)>(B))?(B):(X))
 
+// misc
+#define UNUSED(x) (void)(x)
+
 #endif // PLATFORM_H

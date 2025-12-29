@@ -45,7 +45,7 @@ internal void *arena_push(Arena *arena, u64 size, u64 align, b32 zeroes) {
     }
 
     Arena *new_block = arena_alloc_(&(ArenaParams){
-        .res_size = res_size, .comm_size = commit_size, .chain = true});
+        .res_size = res_size, .comm_size = commit_size, .chain = 1});
 
     new_block->base_pos = current->base_pos + current->res_size;
 

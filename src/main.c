@@ -1,10 +1,3 @@
-// third-party statically linked
-// glfw
-#include "third_party/glfw/include/GLFW/glfw3.h"
-// volk
-#include "third_party/volk/volk.c"
-#include "third_party/volk/volk.h"
-
 // headers
 #include "utils/arena.h"
 #include "utils/os.h"
@@ -17,8 +10,19 @@
 #include "utils/os.c"
 #include "utils/strings.c"
 
+// third-party 
+// glfw
+#include "third_party/glfw/include/GLFW/glfw3.h"
+// volk
+#include "third_party/volk/volk.h"
+#include "third_party/volk/volk.c"
+
+
 void key_callback(GLFWwindow *window, int key, int scancode, int action,
                   int mods) {
+  UNUSED(scancode);
+  UNUSED(mods);
+
   if (key == GLFW_KEY_Q && action == GLFW_PRESS) {
     glfwSetWindowShouldClose(window, GL_TRUE);
   }
@@ -54,7 +58,7 @@ int main(void) {
   createInfo.enabledExtensionCount   = glfwExtensionCount;
   createInfo.ppEnabledExtensionNames = glfwExtensions;
 
-  if (vkCreateInstance(&createInfo, nullptr, &instance) != VK_SUCCESS) {
+  if (vkCreateInstance(&createInfo, NULL, &instance) != VK_SUCCESS) {
     // TODO: logging message could not create instance
     return -1;
   }
@@ -62,7 +66,7 @@ int main(void) {
   volkLoadInstance(instance);
 
   uint32_t deviceCount = 0;
-  vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr);
+  vkEnumeratePhysicalDevices(instance, &deviceCount, NULL);
 
   if (deviceCount == 0) {
     printf("failed to find GPUs with Vulkan support!\n");
@@ -86,7 +90,7 @@ int main(void) {
     return -1;
   }
 
-  GLFWwindow *window = nullptr;
+  GLFWwindow *window = NULL;
   window             = glfwCreateWindow(640, 480, "menginer", NULL, NULL);
   if (!window) {
     glfwTerminate();
@@ -101,7 +105,7 @@ int main(void) {
     glfwPollEvents();
   }
 
-  vkDestroyInstance(instance, nullptr);
+  vkDestroyInstance(instance, NULL);
   arena_clear(vkArena);
 
   glfwDestroyWindow(window);
