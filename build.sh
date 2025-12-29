@@ -107,7 +107,7 @@ case $1 in
     CFLAGS="
       -O2
       -D_FORTIFY_SOURCE=2
-      -Wall -Wextra -Werror
+      -Werror -Wextra -Wconversion
       -std=c23 -pedantic
       -fPIE
       -fstack-protector-strong
