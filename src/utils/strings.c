@@ -3,28 +3,8 @@
 #include <assert.h>
 #include <string.h>
 
-// constructors
-string str(u8 *str, usize size) { return (string){.str = str, .size = size}; }
-
-string str_cstring(Arena *arena, u8 *cstr) {
-  u8 *curr = cstr;
-  for (; *curr++;)
-    ;
-
-  // without '\0'
-  usize size = (usize)(curr - cstr - 1);
-
-  u8 *new_str = arena_push_array(arena, u8, size);
-  memcpy(new_str, cstr, size);
-
-  return (string){.str = new_str, .size = size};
-}
-
-u8 *arena_str_cp_push(Arena *arena, string *str) {
-  u8 *buf = arena_push_array(arena, u8, str->size);
-  memcpy(buf, str->str, str->size);
-
-  return buf;
+string str_cstring(const char *cstr) {
+  return (string){.str = (u8 *)cstr, .size = strlen(cstr)};
 }
 
 string_array str_array(string *strs, usize size, usize capacity) {
@@ -187,4 +167,18 @@ u8 upper_from_char(u8 c) {
     c += ('a' - 'a');
   }
   return c;
+}
+
+b32 str_cmp(string *str1, string *str2) {
+  if (str1->size != str2->size) {
+    return 0;
+  }
+
+  for (u32 i = 0; i < str1->size; ++i) {
+    if (str1->str[i] != str2->str[i]) {
+      return 0;
+    }
+  }
+
+  return 1;
 }

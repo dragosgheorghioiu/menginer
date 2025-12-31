@@ -4,38 +4,37 @@
 #include "arena.h"
 #include "platform.h"
 
-typedef struct string_
-{
-    u8 *str;
-    usize size;
-} string;
+typedef struct string string;
+struct string {
+  u8 *str;
+  usize size;
+};
 
-typedef struct string_list_node_
-{
-    string str;
-    struct string_list_node_ *next;
-} string_list_node;
+typedef struct string_list_node string_list_node;
+struct string_list_node {
+  string str;
+  string_list_node *next;
+};
 
-typedef struct string_list_
-{
-    string_list_node *first;
-    string_list_node *last;
-    usize count;
-    usize total_size;
-} string_list;
+typedef struct string_list string_list;
+struct string_list {
+  string_list_node *first;
+  string_list_node *last;
+  usize count;
+  usize total_size;
+};
 
-typedef struct string_array_
-{
-    string *strs;
-    usize size;
-    usize capacity;
-} string_array;
+typedef struct string_array string_array;
+struct string_array {
+  string *strs;
+  usize size;
+  usize capacity;
+};
 
 // constructors
-string str(u8 *str, usize size);
-string str_cstring(Arena *arena, u8 *cstr);
-#define STR_LIT(s) str((u8 *)(s), sizeof((s)) - 1)
+#define STR_LIT(s) ((string){.str = (u8 *)s, .size = sizeof(s) - 1})
 #define STR_FMT(s) (i32) s.size, s.str
+string str_cstring(const char *cstr); 
 
 string_array str_array(string *strs, usize size, usize capacity);
 
@@ -43,9 +42,11 @@ string_list str_list(string_list_node *node);
 
 string str_range(u8 *str, usize end);
 
+
 // string functions
 string_list str_split_list(Arena *arena, string *str, string *sep);
 string str_cat(Arena *arena, string *str1, string *str2);
+b32 str_cmp(string *str1, string *str2);
 
 // string list functions
 void str_list_push(Arena *arena, string_list *list, string *s);

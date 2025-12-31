@@ -2,10 +2,15 @@
 #include "../../third_party/glfw/include/GLFW/glfw3.h"
 #include "../../utils/os.h"
 #include <stdio.h>
+#include <vulkan/vulkan_core.h>
 
 internal void setup_renderer(void) {
   if (volkInitialize() != VK_SUCCESS) {
     // TODO: logging message with install vulkan on device
+    os_abort(1);
+  }
+
+  if (enable_validation_layers && !check_validation_layers()) {
     os_abort(1);
   }
 
@@ -29,6 +34,13 @@ internal void setup_renderer(void) {
   createInfo.enabledExtensionCount   = glfwExtensionCount;
   createInfo.ppEnabledExtensionNames = glfwExtensions;
 
+  if (enable_validation_layers) {
+    createInfo.enabledLayerCount   = 1;
+    createInfo.ppEnabledLayerNames = validation_layers;
+  } else {
+    createInfo.enabledLayerCount = 0;
+  }
+
   if (vkCreateInstance(&createInfo, NULL, &instance) != VK_SUCCESS) {
     // TODO: logging message could not create instance
     os_abort(1);
@@ -45,17 +57,30 @@ internal void setup_renderer(void) {
   }
 
   printf("Vulkan initialized! Found %d device(s).\n", deviceCount);
-
-  ArenaTemp vk_arena = arena_get_scratch(0, 0);
-  VkPhysicalDevice *devices =
-      arena_push_array(vk_arena.arena, VkPhysicalDevice, deviceCount);
-  vkEnumeratePhysicalDevices(instance, &deviceCount, devices);
-
-  VkPhysicalDeviceProperties deviceProperties;
-  vkGetPhysicalDeviceProperties(devices[0], &deviceProperties);
-  printf("Device Name: %s\n", deviceProperties.deviceName);
-
-  arena_release_scratch(&vk_arena);
 }
 
 internal void cleanup_renderer(void) { vkDestroyInstance(instance, NULL); }
+
+internal b32 check_validation_layers(void) {
+  ArenaTemp vk_arena = arena_get_scratch(NULL, 0);
+
+  u32 layer_count = 0;
+  vkEnumerateInstanceLayerProperties(&layer_count, NULL);
+
+  VkLayerProperties *available_layers =
+      arena_push_array(vk_arena.arena, VkLayerProperties, layer_count);
+  vkEnumerateInstanceLayerProperties(&layer_count, available_layers);
+
+  string validation_layer = str_cstring(validation_layers[0]);
+  b32 layer_found         = 0;
+  for (u32 i = 0; i < layer_count; ++i) {
+    string curr_layer = str_cstring(available_layers[i].layerName);
+    if (str_cmp(&validation_layer, &curr_layer)) {
+      layer_found = 1;
+    }
+  }
+
+  arena_release_scratch(&vk_arena);
+
+  return layer_found;
+}

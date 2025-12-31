@@ -106,6 +106,7 @@ case $1 in
       -fno-omit-frame-pointer
       -fno-common
       -D_GNU_SOURCE
+      -D_MENG_DEBUG_MODE
     "
     LDFLAGS="
       -pie
