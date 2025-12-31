@@ -103,3 +103,44 @@ internal void arena_clear(Arena *arena) { arena_pop_to(arena, 0); }
 internal u64 arena_pos(Arena *arena) {
   return arena->current->base_pos + arena->current->pos;
 }
+
+internal ArenaTemp arena_temp_begin(Arena *arena) {
+  return (ArenaTemp){.arena = arena, .pos = arena->pos};
+}
+
+internal void arena_temp_end(ArenaTemp *arena_temp) {
+  arena_pop_to(arena_temp->arena, arena_temp->pos);
+}
+
+internal ArenaTemp arena_get_scratch(Arena **conflicing_arenas,
+                                     u32 num_conflicts) {
+  i32 scratch_index = -1;
+  for (i32 i = 0; i < 4; ++i) {
+    b32 found_conflict = 0;
+    for (u32 j = 0; j < num_conflicts; ++j) {
+      if (scratch_arenas[i] == conflicing_arenas[j]) {
+        found_conflict = 1;
+      }
+    }
+
+    if (!found_conflict) {
+      scratch_index = i;
+    }
+  }
+
+  Arena **selected = &scratch_arenas[scratch_index];
+
+  if (*selected == NULL) {
+    *selected = arena_alloc(&(ArenaParams){
+        .comm_size = MB(1),
+        .res_size  = MB(64),
+        .chain     = 1,
+    });
+  }
+
+  return arena_temp_begin(*selected);
+}
+
+internal void arena_release_scratch(ArenaTemp *arena_temp) {
+  arena_temp_end(arena_temp);
+}

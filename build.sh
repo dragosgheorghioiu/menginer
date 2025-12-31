@@ -87,17 +87,28 @@ case $1 in
   debug)
     CFLAGS="
       -O0 -g3
-      -Werror -Wextra -Wconversion
-      -std=c23 -pedantic
+      -Wno-unknown-warning-option
+      -Wall
+      -Wno-missing-braces
+      -Wno-unused-function
+      -Wno-attributes
+      -Wno-unused-value
+      -Wno-unused-variable
+      -Wno-unused-local-typedef
+      -Wno-deprecated-declarations
+      -Wno-unused-but-set-variable
+      -Wno-compare-distinct-pointer-types
+      -D_USE_MATH_DEFINES
+      -Dstrdup=_strdup
+      -Dgnu_printf=printf
+      -std=c17 -pedantic
       -fPIE -fstack-protector-strong
-      -fsanitize=address
       -fno-omit-frame-pointer
       -fno-common
       -D_GNU_SOURCE
     "
     LDFLAGS="
       -pie
-      -fsanitize=address
       -Wl,-z,noexecstack
       -Wl,-z,relro
     "
@@ -107,8 +118,22 @@ case $1 in
     CFLAGS="
       -O2
       -D_FORTIFY_SOURCE=2
+      -Wno-unknown-warning-option
+      -Wall
+      -Wno-missing-braces
+      -Wno-unused-function
+      -Wno-attributes
+      -Wno-unused-value
+      -Wno-unused-variable
+      -Wno-unused-local-typedef
+      -Wno-deprecated-declarations
+      -Wno-unused-but-set-variable
+      -Wno-compare-distinct-pointer-types
+      -D_USE_MATH_DEFINES
+      -Dstrdup=_strdup
+      -Dgnu_printf=printf
       -Werror -Wextra -Wconversion
-      -std=c23 -pedantic
+      -std=c17 -pedantic
       -fPIE
       -fstack-protector-strong
       -fno-common
