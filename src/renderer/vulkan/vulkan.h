@@ -19,9 +19,15 @@ global_variable const char *const validation_layers[] = {
     "VK_LAYER_KHRONOS_validation"};
 
 global_variable VkInstance instance;
+global_variable VkDebugUtilsMessengerEXT debugMessenger;
 
 internal void setup_renderer(void);
 internal b32 check_validation_layers(void);
+
+internal VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
+    VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+    VkDebugUtilsMessageTypeFlagsEXT messageType,
+    const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData, void *pUserData);
 
 // TODO: should check if should call vkDestroy
 // explicitly or should let the os handle the cleanup

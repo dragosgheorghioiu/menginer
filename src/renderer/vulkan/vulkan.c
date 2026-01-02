@@ -5,6 +5,7 @@
 #include <vulkan/vulkan_core.h>
 
 internal void setup_renderer(void) {
+  ArenaTemp vk_arena = arena_get_scratch(NULL, 0);
   if (volkInitialize() != VK_SUCCESS) {
     // TODO: logging message with install vulkan on device
     os_abort(1);
@@ -14,7 +15,6 @@ internal void setup_renderer(void) {
     os_abort(1);
   }
 
-  VkInstance instance;
   VkApplicationInfo appInfo  = {0};
   appInfo.sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO;
   appInfo.pApplicationName   = "menginer";
@@ -27,18 +27,47 @@ internal void setup_renderer(void) {
   createInfo.sType                = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
   createInfo.pApplicationInfo     = &appInfo;
 
-  uint32_t glfwExtensionCount = 0;
+  u32 glfwExtensionCount = 0;
   const char **glfwExtensions;
   glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-
-  createInfo.enabledExtensionCount   = glfwExtensionCount;
-  createInfo.ppEnabledExtensionNames = glfwExtensions;
+  u32 enabled_extension_count = glfwExtensionCount;
 
   if (enable_validation_layers) {
     createInfo.enabledLayerCount   = 1;
     createInfo.ppEnabledLayerNames = validation_layers;
+
+    ++enabled_extension_count;
   } else {
     createInfo.enabledLayerCount = 0;
+  }
+
+  const char **extensions =
+      arena_push_array(vk_arena.arena, const char *, enabled_extension_count);
+
+  memcpy(extensions, glfwExtensions, glfwExtensionCount * sizeof(char *));
+
+  if (enable_validation_layers) {
+    extensions[glfwExtensionCount] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+  }
+
+  createInfo.enabledExtensionCount   = enabled_extension_count;
+  createInfo.ppEnabledExtensionNames = extensions;
+
+  VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo = {0};
+  if (enable_validation_layers) {
+    debugCreateInfo.sType =
+        VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+    debugCreateInfo.messageSeverity =
+        VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    debugCreateInfo.messageType =
+        VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+    debugCreateInfo.pfnUserCallback = debugCallback;
+
+    createInfo.pNext = (VkDebugUtilsMessengerCreateInfoEXT *)&debugCreateInfo;
   }
 
   if (vkCreateInstance(&createInfo, NULL, &instance) != VK_SUCCESS) {
@@ -48,18 +77,22 @@ internal void setup_renderer(void) {
 
   volkLoadInstance(instance);
 
-  uint32_t deviceCount = 0;
-  vkEnumeratePhysicalDevices(instance, &deviceCount, NULL);
-
-  if (deviceCount == 0) {
-    printf("failed to find GPUs with Vulkan support!\n");
-    os_abort(1);
+  if (enable_validation_layers) {
+    if (vkCreateDebugUtilsMessengerEXT(instance, &debugCreateInfo, NULL,
+                                       &debugMessenger) != VK_SUCCESS) {
+      os_abort(1);
+    }
   }
 
-  printf("Vulkan initialized! Found %d device(s).\n", deviceCount);
+  arena_release_scratch(&vk_arena);
 }
 
-internal void cleanup_renderer(void) { vkDestroyInstance(instance, NULL); }
+internal void cleanup_renderer(void) {
+  if (enable_validation_layers) {
+    vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, NULL);
+  }
+  vkDestroyInstance(instance, NULL);
+}
 
 internal b32 check_validation_layers(void) {
   ArenaTemp vk_arena = arena_get_scratch(NULL, 0);
@@ -71,16 +104,37 @@ internal b32 check_validation_layers(void) {
       arena_push_array(vk_arena.arena, VkLayerProperties, layer_count);
   vkEnumerateInstanceLayerProperties(&layer_count, available_layers);
 
-  string validation_layer = str_cstring(validation_layers[0]);
-  b32 layer_found         = 0;
-  for (u32 i = 0; i < layer_count; ++i) {
-    string curr_layer = str_cstring(available_layers[i].layerName);
-    if (str_cmp(&validation_layer, &curr_layer)) {
-      layer_found = 1;
+  b32 res = 0;
+  for (u32 i = 0; i < sizeof(validation_layers) / sizeof(validation_layers[0]);
+       ++i) {
+    string validation_layer = str_cstring(validation_layers[i]);
+    b32 layer_found         = 0;
+    for (u32 j = 0; j < layer_count; ++j) {
+      string curr_layer = str_cstring(available_layers[j].layerName);
+      if (str_cmp(&validation_layer, &curr_layer)) {
+        layer_found = 1;
+        break;
+      }
+    }
+    if (!layer_found) {
+      res = 0;
+      break;
+    } else {
+      res = 1;
     }
   }
 
   arena_release_scratch(&vk_arena);
+  return (res);
+}
 
-  return layer_found;
+internal VKAPI_ATTR VkBool32 VKAPI_CALL
+debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+              VkDebugUtilsMessageTypeFlagsEXT messageType,
+              const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData,
+              void *pUserData) {
+
+  printf("validation layer: %s\n", pCallbackData->pMessage);
+
+  return VK_FALSE;
 }
