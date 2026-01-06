@@ -4,3 +4,6 @@
 [submodule "src/third_party/volk"]
 	path = src/third_party/volk
 	url = https://github.com/zeux/volk/
+[submodule "src/third_party/shaderc"]
+	path = src/third_party/shaderc
+	url = https://github.com/google/shaderc.git

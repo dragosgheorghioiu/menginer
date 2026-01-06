@@ -3,7 +3,9 @@
 set -euo pipefail
 
 detect_backend() {
-  if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+  if [[ "$OSTYPE" == "darwin"* ]]; then
+    echo "macos"
+  elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
     echo "wayland"
   elif [[ -n "${DISPLAY:-}" ]]; then
     echo "x11"
@@ -45,6 +47,19 @@ select_backend_flags() {
       "
       ;;
 
+    macos)
+      GLFW_CMAKE_FLAGS="
+        -DGLFW_BUILD_WAYLAND=OFF
+        -DGLFW_BUILD_X11=OFF
+      "
+      GLFW_LIBS="
+        -framework Cocoa 
+        -framework OpenGL 
+        -framework IOKit
+        -framework QuartzCore
+      "
+      ;;
+
     *)
       echo "error: could not detect X11 or Wayland"
       exit 1
@@ -72,6 +87,15 @@ build_glfw() {
   cmake --build "$BUILD_DIR" --parallel
 }
 
+build_shaderc() {
+  echo "Building shaderc..."
+
+  local SHADERRC_DIR="src/third_party/glfw"
+  local BUILD_DIR="$SHADERRC_DIR/build"
+
+  mkdir -p "$BUILD_DIR"
+}
+
 # build glfw if cannot find it
 BACKEND="$(detect_backend)"
 select_backend_flags "$BACKEND"
@@ -82,11 +106,22 @@ if [[ ! -f "$GLFW_LIB" ]]; then
   build_glfw
 fi
 
+vulkan_link() {
+  if [[ "$BACKEND" == "macos" ]]; then
+    LDFLAGS="
+      -L$HOME/VulkanSDK/1.4.335.1/macOS/lib
+    "
+  fi
+}
 
-case $1 in
-  debug)
-    CFLAGS="
+gcc_debug_flags="
       -O0 -g3
+      -D_MENG_DEBUG_MODE
+"
+gcc_release_flags="
+      -O2
+"
+gcc_common_flags="
       -Wno-unknown-warning-option
       -Wall
       -Wno-missing-braces
@@ -106,46 +141,15 @@ case $1 in
       -fno-omit-frame-pointer
       -fno-common
       -D_GNU_SOURCE
-      -D_MENG_DEBUG_MODE
     "
-    LDFLAGS="
-      -pie
-      -Wl,-z,noexecstack
-      -Wl,-z,relro
-    "
+
+case $1 in
+  debug)
+    CFLAGS="$gcc_common_flags $gcc_debug_flags"
     ;;
 
   release)
-    CFLAGS="
-      -O2
-      -D_FORTIFY_SOURCE=2
-      -Wno-unknown-warning-option
-      -Wall
-      -Wno-missing-braces
-      -Wno-unused-function
-      -Wno-attributes
-      -Wno-unused-value
-      -Wno-unused-variable
-      -Wno-unused-local-typedef
-      -Wno-deprecated-declarations
-      -Wno-unused-but-set-variable
-      -Wno-compare-distinct-pointer-types
-      -D_USE_MATH_DEFINES
-      -Dstrdup=_strdup
-      -Dgnu_printf=printf
-      -Werror -Wextra -Wconversion
-      -std=c17 -pedantic
-      -fPIE
-      -fstack-protector-strong
-      -fno-common
-      -D_GNU_SOURCE
-    "
-    LDFLAGS="
-      -pie
-      -Wl,-z,noexecstack
-      -Wl,-z,relro
-      -Wl,-z,now
-    "
+    CFLAGS="$gcc_common_flags $gcc_release_flags"
     ;;
 
   *)
@@ -156,6 +160,7 @@ case $1 in
     ;;
 esac
 
+vulkan_link
 
 mkdir -p bin/$1
 cc $CFLAGS src/main.c \

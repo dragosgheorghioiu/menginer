@@ -5,3 +5,6 @@ vc140.pdb
 main.obj
 massif*
 .vs/
+.vimrc
+.nvim.lua
+

@@ -26,6 +26,7 @@
       "-fno-omit-frame-pointer",
       "-fno-common",
       "-D_GNU_SOURCE",
+      "-D_MENG_DEBUG_MODE",
       "src/third_party/glfw/build/src/libglfw3.a",
       "-o",
       "bin/debug/menginer",

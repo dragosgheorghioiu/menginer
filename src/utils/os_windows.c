@@ -3,7 +3,7 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
-#include <windows.h>
+#include <intrin.h>
 #include "os.h"
 
 internal void *os_memory_reserve(u64 size) {
@@ -49,4 +49,9 @@ internal u64 os_get_page_size() {
 
 internal void os_get_info() { 
   os_info.page_size = os_get_page_size(); 
+}
+
+// benchmarks
+internal u64 get_cpu_tick_count() {
+  return __rdtsc(); 
 }

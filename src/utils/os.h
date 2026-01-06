@@ -24,4 +24,8 @@ internal void os_abort(i32 exit_code);
 internal void os_get_info(void);
 internal u64 os_get_page_size(void);
 
+// benchmarks
+internal u64 get_cpu_tick_count(void);
+
+
 #endif // OS_H_
