@@ -50,18 +50,28 @@ setup_renderer(void) {
     enabled_layer_count = 0;
   }
 
+#ifdef __APPLE__
   enabled_extension_count += 2;
+#endif
 
   const char **extensions = arena_push_array(scratch_arena.arena, const char *,
                                              enabled_extension_count);
 
   memcpy(extensions, glfwExtensions, glfwExtensionCount * sizeof(char *));
 
-  extensions[glfwExtensionCount] = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
-  extensions[glfwExtensionCount + 1] = "VK_KHR_get_physical_device_properties2";
-
   if (enable_validation_layers) {
-    extensions[glfwExtensionCount + 2] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+    extensions[glfwExtensionCount] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+  }
+
+
+ u32 ext_index = glfwExtensionCount;
+#ifdef __APPLE__
+  extensions[ext_index++] = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+  extensions[ext_index++] = "VK_KHR_get_physical_device_properties2";
+#endif
+  
+  if (enable_validation_layers) {
+    extensions[ext_index++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
   }
 
 
@@ -92,7 +102,9 @@ setup_renderer(void) {
     .enabledLayerCount          = enabled_layer_count,
     .ppEnabledLayerNames        = enabled_validation_layers,
     .pNext                      = create_info_pnext,
+#ifdef __APPLE__
     .flags                      = VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR
+#endif
   };
 
   if (vkCreateInstance(&createInfo, NULL, &instance) != VK_SUCCESS) {
@@ -294,17 +306,34 @@ pick_vulkan_device(void) {
     .pQueuePriorities = &queuePriority,
   };
 
-  const char* extensions[] = {
-    VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-    "VK_KHR_portability_subset"
-  };
+  u32 available_extension_count = 0;
+  vkEnumerateDeviceExtensionProperties(physicalDevice, NULL, &available_extension_count, NULL);
+  VkExtensionProperties *available_extensions = 
+      arena_push_array(scratch_arena.arena, VkExtensionProperties, available_extension_count);
+  vkEnumerateDeviceExtensionProperties(physicalDevice, NULL, &available_extension_count, 
+                                       available_extensions);
 
-  VkDeviceCreateInfo createInfo   = {
-    .sType                = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-    .pQueueCreateInfos    = &queueCreateInfo,
-    .queueCreateInfoCount = 1,
-    .pEnabledFeatures = &deviceFeatures,
-    .enabledExtensionCount = 2,
+  b32 portability_available = 0;
+  for (u32 i = 0; i < available_extension_count; ++i) {
+    if (strcmp(available_extensions[i].extensionName, "VK_KHR_portability_subset") == 0) {
+      portability_available = 1;
+      break;
+    }
+  }
+
+  const char* extensions[2];
+  u32 extension_count = 0;
+  extensions[extension_count++] = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+  if (portability_available) {
+    extensions[extension_count++] = "VK_KHR_portability_subset";
+  }
+
+  VkDeviceCreateInfo createInfo = {
+    .sType                   = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+    .pQueueCreateInfos       = &queueCreateInfo,
+    .queueCreateInfoCount    = 1,
+    .pEnabledFeatures        = &deviceFeatures,
+    .enabledExtensionCount   = extension_count,
     .ppEnabledExtensionNames = extensions
   };
 

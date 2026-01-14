@@ -20,7 +20,7 @@ build_glfw() {
     -DGLFW_BUILD_DOCS=OFF \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON
 
-  cmake --build "$BUILD_DIR" --parallel
+  cmake --build "$BUILD_DIR"
 }
 
 # -------------------------
@@ -63,7 +63,7 @@ build_shaderc() {
     -DBUILD_SHARED_LIBS=ON \
     $CMAKE_ARCH_ARGS
 
-  cmake --build "$BUILD_DIR" --parallel
+  cmake --build "$BUILD_DIR"
 }
 
 # -------------------------
@@ -73,8 +73,7 @@ GLFW_LIB="src/third_party/glfw/build/src/libglfw3.a"
 [[ -f "$GLFW_LIB" ]] || build_glfw
 
 SHADERC_LIB_DIR="src/third_party/shaderc/build/libshaderc"
-SHADERC_LIB="$SHADERC_LIB_DIR/libshaderc_shared.1.dylib"
-[[ -f "$SHADERC_LIB" ]] || build_shaderc
+[[ -d "$SHADERC_LIB_DIR" ]] || build_shaderc
 
 # -------------------------
 # Compiler flags
@@ -85,6 +84,7 @@ gcc_common_flags="
   -fPIE -fstack-protector-strong
   -fno-omit-frame-pointer
   -fno-common
+  -D_GNU_SOURCE
 "
 
 gcc_debug_flags="-O0 -g3 -D_MENG_DEBUG_MODE"
@@ -97,23 +97,33 @@ case "${1:-release}" in
     echo "Usage: $0 [debug|release]"; exit 1 ;;
 esac
 
-# -------------------------
-# rpath for shaderc on macOS
-# -------------------------
 LDFLAGS=""
-if [[ "$(uname -s)" == "Darwin" ]]; then
-  LDFLAGS="-Wl,-rpath,@executable_path/../../src/third_party/shaderc/build/libshaderc \
+case "$(uname -s)" in
+    Darwin)
+      LDFLAGS="
+           $SHADERC_LIB_DIR/libshaderc_shared.1.dylib                                 \
+           -Wl,-rpath,@executable_path/../../src/third_party/shaderc/build/libshaderc \
            -framework Cocoa -framework OpenGL -framework IOKit -framework QuartzCore  \
-  "
-fi
+      "
+      ;;
+    Linux)
+      LDFLAGS="
+           $SHADERC_LIB_DIR/libshaderc_shared.so                                      \
+           -Wl,-rpath,'\$ORIGIN/../../src/third_party/shaderc/build/libshaderc'       \
+           -lm -ldl -lpthread                                                         \
+      "
+       ;;
+    *)
+      echo "unsupported platform"
+      exit 1
+esac
 
 # -------------------------
 # Build engine
 # -------------------------
 mkdir -p "bin/$1"
 cc $CFLAGS src/main.c \
-  "$GLFW_LIB" \
-  "$SHADERC_LIB" \
+  $GLFW_LIB \
   $LDFLAGS \
   -o "bin/$1/menginer"
 
