@@ -7,3 +7,4 @@
 [submodule "src/third_party/shaderc"]
 	path = src/third_party/shaderc
 	url = https://github.com/google/shaderc.git
+  recurse = true

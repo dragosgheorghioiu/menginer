@@ -3,16 +3,23 @@
 #include <assert.h>
 #include <string.h>
 
-string str_cstring(const char *cstr) {
+internal string str_cstr_to_str(const char *cstr) {
   return (string){.str = (u8 *)cstr, .size = strlen(cstr)};
 }
 
-string_array str_array(string *strs, usize size, usize capacity) {
+internal char* str_str_to_cstr(Arena *arena, string str) {
+  char *cstr = (char*)arena_push_array(arena, u8, str.size + 1);
+  memcpy(cstr, str.str, str.size);
+  cstr[str.size] = '\0';
+  return cstr;
+}
+
+internal string_array str_array(string *strs, usize size, usize capacity) {
   return (string_array){.capacity = capacity, .size = size, .strs = strs};
 }
 
 // string list functions
-string_list str_list(string_list_node *node) {
+internal string_list str_list(string_list_node *node) {
   if (node == NULL) {
     return (string_list){
         .first = node, .last = node, .count = 0, .total_size = 0};
@@ -21,11 +28,11 @@ string_list str_list(string_list_node *node) {
       .first = node, .last = node, .count = 1, .total_size = node->str.size};
 }
 
-string str_range(u8 *str, usize end) {
+internal string str_range(u8 *str, usize end) {
   return (string){.str = str, .size = end};
 }
 
-void str_list_push(Arena *arena, string_list *list, string *s) {
+internal void str_list_push(Arena *arena, string_list *list, string *s) {
   string_list_node *node = arena_push_struct(arena, string_list_node);
   node->str              = (string){.str = s->str, .size = s->size};
   node->next             = NULL;
@@ -42,7 +49,7 @@ void str_list_push(Arena *arena, string_list *list, string *s) {
   list->total_size += s->size;
 }
 
-string string_list_pop(string_list *strl) {
+internal string string_list_pop(string_list *strl) {
   assert(strl->first);
 
   string_list_node *node = strl->first;
@@ -59,7 +66,7 @@ string string_list_pop(string_list *strl) {
   return res;
 }
 
-void str_list_concat_inplace(string_list *dst, string_list *src) {
+internal void str_list_concat_inplace(string_list *dst, string_list *src) {
   if (!src || !src->first)
     return;
 
@@ -75,7 +82,7 @@ void str_list_concat_inplace(string_list *dst, string_list *src) {
   dst->total_size += src->total_size;
 }
 
-string str_list_join(Arena *arena, string_list *strl, string *sep) {
+internal string str_list_join(Arena *arena, string_list *strl, string *sep) {
   assert(strl->first);
   assert(strl->count > 0);
 
@@ -97,7 +104,7 @@ string str_list_join(Arena *arena, string_list *strl, string *sep) {
   return (string){.str = str, .size = total_size};
 }
 
-string_list str_split_list(Arena *arena, string *str, string *sep) {
+internal string_list str_split_list(Arena *arena, string *str, string *sep) {
   u8 *l            = str->str;
   u8 *end          = l + str->size;
   string_list strl = str_list(NULL);
@@ -132,7 +139,7 @@ string_list str_split_list(Arena *arena, string *str, string *sep) {
   return strl;
 }
 
-string str_cat(Arena *arena, string *str1, string *str2) {
+internal string str_cat(Arena *arena, string *str1, string *str2) {
   u8 *buf    = arena_push_array(arena, u8, str1->size + str2->size);
   string str = (string){.str = buf, .size = str1->size + str2->size};
 
@@ -142,34 +149,34 @@ string str_cat(Arena *arena, string *str1, string *str2) {
   return str;
 }
 
-u32 char_is_space(u8 c) {
+internal u32 char_is_space(u8 c) {
   return (c == ' ' || c == '\n' || c == '\t' || c == '\r' || c == '\f' ||
           c == '\v');
 }
 
-u32 char_is_upper(u8 c) { return ('a' <= c && c <= 'z'); }
+internal u32 char_is_upper(u8 c) { return ('a' <= c && c <= 'z'); }
 
-u32 char_is_lower(u8 c) { return ('a' <= c && c <= 'z'); }
+internal u32 char_is_lower(u8 c) { return ('a' <= c && c <= 'z'); }
 
-u32 char_is_alpha(u8 c) { return (char_is_upper(c) || char_is_lower(c)); }
+internal u32 char_is_alpha(u8 c) { return (char_is_upper(c) || char_is_lower(c)); }
 
-u32 char_is_slash(u8 c) { return (c == '/' || c == '\\'); }
+internal u32 char_is_slash(u8 c) { return (c == '/' || c == '\\'); }
 
-u8 lower_from_char(u8 c) {
+internal u8 lower_from_char(u8 c) {
   if (char_is_upper(c)) {
     c += ('a' - 'a');
   }
   return c;
 }
 
-u8 upper_from_char(u8 c) {
+internal u8 upper_from_char(u8 c) {
   if (char_is_lower(c)) {
     c += ('a' - 'a');
   }
   return c;
 }
 
-b32 str_cmp(string *str1, string *str2) {
+internal b32 str_cmp(string *str1, string *str2) {
   if (str1->size != str2->size) {
     return 0;
   }

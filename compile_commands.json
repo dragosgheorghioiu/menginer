@@ -1,10 +1,8 @@
 [
   {
+    "file": "src/main.c",
     "arguments": [
-      "/usr/bin/cc",
-      "-c",
-      "-O0",
-      "-g3",
+      "cc",
       "-Wno-unknown-warning-option",
       "-Wall",
       "-Wno-missing-braces",
@@ -26,14 +24,24 @@
       "-fno-omit-frame-pointer",
       "-fno-common",
       "-D_GNU_SOURCE",
+      "-O0",
+      "-g3",
       "-D_MENG_DEBUG_MODE",
+      "src/main.c",
       "src/third_party/glfw/build/src/libglfw3.a",
+      "src/third_party/shaderc/build/libshaderc/libshaderc_combined.a",
+      "-framework",
+      "Cocoa",
+      "-framework",
+      "OpenGL",
+      "-framework",
+      "IOKit",
+      "-framework",
+      "QuartzCore",
       "-o",
-      "bin/debug/menginer",
-      "src/main.c"
+      "bin/debug/menginer"
     ],
-    "directory": "/home/dregos/projects/menginer",
-    "file": "/home/dregos/projects/menginer/src/main.c",
-    "output": "/home/dregos/projects/menginer/bin/debug/menginer"
+    "directory": "/Users/dragos.gheorghioiu/personal/mengine",
+    "output": "bin/debug/menginer"
   }
 ]

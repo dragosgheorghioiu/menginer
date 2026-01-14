@@ -2,9 +2,12 @@
 #define RENDERER_VULKAN_H_
 
 #include "../../utils/platform.h"
+#include "../../utils/strings.h"
 
 #include "../../third_party/volk/volk.c"
 #include "../../third_party/volk/volk.h"
+
+#include "../../third_party/shaderc/libshaderc/include/shaderc/shaderc.h"
 
 // validation layers
 #ifdef _MENG_DEBUG_MODE
@@ -56,7 +59,8 @@ global_variable VkSwapchainKHR             swapChain             = { 0 };
 global_variable SwapChainImages            swapChainImages       = { 0 };
 global_variable VkFormat                   swapChainImageFormat  = { 0 };
 global_variable VkExtent2D                 swapChainExtent       = { 0 };
-global_variable SwapChainImageViews       swapChainImageViews   = { 0 };
+global_variable SwapChainImageViews        swapChainImageViews   = { 0 };
+global_variable VkPipelineLayout           pipelineLayout        = { 0 };
 
 
 internal void setup_renderer(void);
@@ -68,6 +72,9 @@ inline internal void create_swapchain(void);
 inline internal QueueFamilyIndex is_device_suitable(VkPhysicalDevice *device);
 inline internal void create_image_views(void);
 inline internal void create_graphics_pipeline(void);
+
+internal VkShaderModule 
+create_shader_module(char* shader_path, shaderc_shader_kind shader_kind);
 
 
 // TODO: should check if should call vkDestroy

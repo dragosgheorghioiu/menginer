@@ -1,74 +1,11 @@
-#!/usr/bin/env bash 
-
+#!/usr/bin/env bash
 set -euo pipefail
 
-detect_backend() {
-  if [[ "$OSTYPE" == "darwin"* ]]; then
-    echo "macos"
-  elif [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-    echo "wayland"
-  elif [[ -n "${DISPLAY:-}" ]]; then
-    echo "x11"
-  else
-    echo "none"
-  fi
-}
-
-select_backend_flags() {
-  case "$1" in
-    wayland)
-      GLFW_CMAKE_FLAGS="
-        -DGLFW_BUILD_WAYLAND=ON
-        -DGLFW_BUILD_X11=OFF
-      "
-      GLFW_LIBS="
-        -lGL
-        -lwayland-client
-        -lwayland-cursor
-        -lwayland-egl
-        -lxkbcommon
-        -ldl -lpthread -lm
-      "
-      ;;
-
-    x11)
-      GLFW_CMAKE_FLAGS="
-        -DGLFW_BUILD_WAYLAND=OFF
-        -DGLFW_BUILD_X11=ON
-      "
-      GLFW_LIBS="
-        -lGL
-        -lX11
-        -lXrandr
-        -lXinerama
-        -lXcursor
-        -lXi
-        -ldl -lpthread -lm
-      "
-      ;;
-
-    macos)
-      GLFW_CMAKE_FLAGS="
-        -DGLFW_BUILD_WAYLAND=OFF
-        -DGLFW_BUILD_X11=OFF
-      "
-      GLFW_LIBS="
-        -framework Cocoa 
-        -framework OpenGL 
-        -framework IOKit
-        -framework QuartzCore
-      "
-      ;;
-
-    *)
-      echo "error: could not detect X11 or Wayland"
-      exit 1
-      ;;
-  esac
-}
-
+# -------------------------
+# Build GLFW (static)
+# -------------------------
 build_glfw() {
-  echo "Building GLFW (static, $BACKEND)..."
+  echo "Building GLFW (static)..."
 
   local GLFW_DIR="src/third_party/glfw"
   local BUILD_DIR="$GLFW_DIR/build"
@@ -81,92 +18,103 @@ build_glfw() {
     -DGLFW_BUILD_EXAMPLES=OFF \
     -DGLFW_BUILD_TESTS=OFF \
     -DGLFW_BUILD_DOCS=OFF \
-    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-    $GLFW_CMAKE_FLAGS
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON
 
   cmake --build "$BUILD_DIR" --parallel
 }
 
+# -------------------------
+# Build shaderc (shared)
+# -------------------------
 build_shaderc() {
   echo "Building shaderc..."
 
-  local SHADERRC_DIR="src/third_party/glfw"
-  local BUILD_DIR="$SHADERRC_DIR/build"
+  local SHADERC_DIR="src/third_party/shaderc"
+  local BUILD_DIR="$SHADERC_DIR/build"
+  local ARCH=$(uname -m)
+  local CMAKE_ARCH_ARGS=""
+
+  # Sync dependencies if needed
+  if [[ ! -d "$SHADERC_DIR/third_party/spirv-tools" ]]; then
+    (cd "$SHADERC_DIR" && python3 utils/git-sync-deps)
+  fi
+
+  case "$(uname -s)" in
+    Darwin)
+      [[ "$ARCH" == "x86_64" || "$ARCH" == "arm64" ]] || { echo "Unsupported macOS arch: $ARCH"; exit 1; }
+      CMAKE_ARCH_ARGS="-DCMAKE_OSX_ARCHITECTURES=$ARCH"
+      ;;
+    Linux)
+      CMAKE_ARCH_ARGS="-DCMAKE_SYSTEM_PROCESSOR=$ARCH"
+      ;;
+    *)
+      echo "Unsupported OS: $(uname -s)"; exit 1
+      ;;
+  esac
 
   mkdir -p "$BUILD_DIR"
+
+  cmake -S "$SHADERC_DIR" -B "$BUILD_DIR" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DSHADERC_SKIP_TESTS=ON \
+    -DSHADERC_SKIP_EXAMPLES=ON \
+    -DSHADERC_SKIP_COPYRIGHT_CHECK=ON \
+    -DSHADERC_ENABLE_WERROR_COMPILE=OFF \
+    -DBUILD_SHARED_LIBS=ON \
+    $CMAKE_ARCH_ARGS
+
+  cmake --build "$BUILD_DIR" --parallel
 }
 
-# build glfw if cannot find it
-BACKEND="$(detect_backend)"
-select_backend_flags "$BACKEND"
-
+# -------------------------
+# Prepare build
+# -------------------------
 GLFW_LIB="src/third_party/glfw/build/src/libglfw3.a"
+[[ -f "$GLFW_LIB" ]] || build_glfw
 
-if [[ ! -f "$GLFW_LIB" ]]; then
-  build_glfw
-fi
+SHADERC_LIB_DIR="src/third_party/shaderc/build/libshaderc"
+SHADERC_LIB="$SHADERC_LIB_DIR/libshaderc_shared.1.dylib"
+[[ -f "$SHADERC_LIB" ]] || build_shaderc
 
-vulkan_link() {
-  if [[ "$BACKEND" == "macos" ]]; then
-    LDFLAGS="
-      -L$HOME/VulkanSDK/1.4.335.1/macOS/lib
-    "
-  fi
-}
-
-gcc_debug_flags="
-      -O0 -g3
-      -D_MENG_DEBUG_MODE
-"
-gcc_release_flags="
-      -O2
-"
+# -------------------------
+# Compiler flags
+# -------------------------
 gcc_common_flags="
-      -Wno-unknown-warning-option
-      -Wall
-      -Wno-missing-braces
-      -Wno-unused-function
-      -Wno-attributes
-      -Wno-unused-value
-      -Wno-unused-variable
-      -Wno-unused-local-typedef
-      -Wno-deprecated-declarations
-      -Wno-unused-but-set-variable
-      -Wno-compare-distinct-pointer-types
-      -D_USE_MATH_DEFINES
-      -Dstrdup=_strdup
-      -Dgnu_printf=printf
-      -std=c17 -pedantic
-      -fPIE -fstack-protector-strong
-      -fno-omit-frame-pointer
-      -fno-common
-      -D_GNU_SOURCE
-    "
+  -std=c17 -pedantic
+  -Wall
+  -fPIE -fstack-protector-strong
+  -fno-omit-frame-pointer
+  -fno-common
+"
 
-case $1 in
-  debug)
-    CFLAGS="$gcc_common_flags $gcc_debug_flags"
-    ;;
+gcc_debug_flags="-O0 -g3 -D_MENG_DEBUG_MODE"
+gcc_release_flags="-O2"
 
-  release)
-    CFLAGS="$gcc_common_flags $gcc_release_flags"
-    ;;
-
+case "${1:-release}" in
+  debug) CFLAGS="$gcc_common_flags $gcc_debug_flags" ;;
+  release) CFLAGS="$gcc_common_flags $gcc_release_flags" ;;
   *)
-    echo "Invalid argument: $1"
-    echo 'Usage: ./build.sh [debug|release]'
-
-    exit 1
-    ;;
+    echo "Usage: $0 [debug|release]"; exit 1 ;;
 esac
 
-vulkan_link
+# -------------------------
+# rpath for shaderc on macOS
+# -------------------------
+LDFLAGS=""
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  LDFLAGS="-Wl,-rpath,@executable_path/../../src/third_party/shaderc/build/libshaderc \
+           -framework Cocoa -framework OpenGL -framework IOKit -framework QuartzCore  \
+  "
+fi
 
-mkdir -p bin/$1
+# -------------------------
+# Build engine
+# -------------------------
+mkdir -p "bin/$1"
 cc $CFLAGS src/main.c \
   "$GLFW_LIB" \
-  $GLFW_LIBS \
+  "$SHADERC_LIB" \
   $LDFLAGS \
-  -o bin/$1/menginer
+  -o "bin/$1/menginer"
 
-
+echo "Build complete: bin/$1/menginer"

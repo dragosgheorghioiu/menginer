@@ -4,22 +4,26 @@
 #include "utils/strings.h"
 #include "renderer/vulkan/vk.h"
 #include "window/glfw.h"
+#include "shader_manager/shader_manager.h"
 
 #include "utils/arena.c"
 #include "utils/os.c"
 #include "utils/strings.c"
 #include "renderer/vulkan/vk.c"
 #include "window/glfw.c"
+#include "shader_manager/shader_manager.c"
 
 int main(void) {
   os_get_info();
 
   setup_window();
+  setup_global_shader_compiler();
   setup_renderer();
 
   loop_window();
 
   cleanup_renderer();
+  cleanup_global_shader_compiler();
   cleanup_window();
 
   return 0;

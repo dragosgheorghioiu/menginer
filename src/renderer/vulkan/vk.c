@@ -4,6 +4,7 @@
 #include "../../utils/os.h"
 #include "../../utils/strings.h"
 #include "../../window/glfw.h"
+#include "../../shader_manager/shader_manager.h"
 #include <stdio.h>
 #include <string.h>
 #include <vulkan/vulkan_core.h>
@@ -111,11 +112,13 @@ setup_renderer(void) {
   pick_vulkan_device();
   create_swapchain();
   create_image_views();
+  create_graphics_pipeline();
 
   arena_release_scratch(&scratch_arena);
 }
 
-internal inline void create_swapchain(void) {
+internal inline void 
+create_swapchain(void) {
   ArenaTemp scratch = arena_get_scratch(NULL, 0);
 
   SwapChainSupportDetails scsd = query_swap_chain_support(physicalDevice);
@@ -236,6 +239,7 @@ query_swap_chain_support(VkPhysicalDevice device) {
 
 internal void
 cleanup_renderer(void) {
+  vkDestroyPipelineLayout(device, pipelineLayout, NULL);
   for (u32 i = 0; i < swapChainImageViews.count; ++i) {
     vkDestroyImageView(device, swapChainImageViews.views[i], NULL);
   }
@@ -361,10 +365,10 @@ check_validation_layers(void) {
   b32 res = 0;
   for (u32 i = 0; i < sizeof(validation_layers) / sizeof(validation_layers[0]);
        ++i) {
-    string validation_layer = str_cstring(validation_layers[i]);
+    string validation_layer = str_cstr_to_str(validation_layers[i]);
     b32 layer_found         = 0;
     for (u32 j = 0; j < layer_count; ++j) {
-      string curr_layer = str_cstring(available_layers[j].layerName);
+      string curr_layer = str_cstr_to_str(available_layers[j].layerName);
       if (str_cmp(&validation_layer, &curr_layer)) {
         layer_found = 1;
         break;
@@ -429,5 +433,141 @@ inline internal void create_image_views(void) {
 }
 
 inline internal void create_graphics_pipeline(void) {
+  // shader modules
+  VkShaderModule vert_shader_module = create_shader_module(
+      "./src/shader_manager/base_shaders/__mengine_base.vert",
+      shaderc_vertex_shader);
+  VkShaderModule frag_shader_module = create_shader_module(
+      "./src/shader_manager/base_shaders/__mengine_base.frag",
+      shaderc_fragment_shader);
 
+  VkPipelineShaderStageCreateInfo vert_shader_stage_info = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+    .stage                    = VK_SHADER_STAGE_VERTEX_BIT,
+    .module                   = vert_shader_module,
+    .pName                    = "main"
+  };
+
+  VkPipelineShaderStageCreateInfo frag_shader_stage_info = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+    .stage                    = VK_SHADER_STAGE_FRAGMENT_BIT,
+    .module                   = frag_shader_module,
+    .pName                    = "main"
+  };
+
+  // vertex info
+  VkPipelineVertexInputStateCreateInfo vis_ci = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+  };
+
+  // input assembly
+  VkPipelineInputAssemblyStateCreateInfo ias_ci = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
+    .topology                 = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+    .primitiveRestartEnable   = VK_FALSE
+  };
+
+  // dynamic state
+  VkDynamicState dynamicStates[] = {
+    VK_DYNAMIC_STATE_VIEWPORT,
+    VK_DYNAMIC_STATE_SCISSOR
+  };
+  VkPipelineDynamicStateCreateInfo ds_ci = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+    .dynamicStateCount        = 2,
+    .pDynamicStates           = dynamicStates
+  };
+
+  // viewport + scissor
+  VkViewport viewport = {
+    .x                        = 0.0f,
+    .y                        = 0.0f,
+    .width                    = (float) swapChainExtent.width,
+    .height                   = (float) swapChainExtent.height,
+    .minDepth                 = 0.0f,
+    .maxDepth                 = 1.0f
+  };
+
+  VkRect2D scissor = {
+    .offset                 = {0, 0},
+    .extent                 = swapChainExtent
+  };
+
+  VkPipelineViewportStateCreateInfo viewportState = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+    .viewportCount            = 1,
+    .scissorCount             = 1
+  };
+
+  // rasterizer
+  VkPipelineRasterizationStateCreateInfo r_ci = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+    .depthClampEnable         = VK_FALSE,
+    .rasterizerDiscardEnable  = VK_FALSE,
+    .polygonMode              = VK_POLYGON_MODE_FILL,
+    .lineWidth                = 1.0f,
+    .cullMode                 = VK_CULL_MODE_BACK_BIT,
+    .frontFace                = VK_FRONT_FACE_CLOCKWISE, 
+  };
+
+  // multisampling
+  VkPipelineMultisampleStateCreateInfo mm_ci = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+  };
+
+  // color blending
+  VkPipelineColorBlendAttachmentState cbas = {
+    .colorWriteMask           = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
+    .blendEnable              = VK_FALSE,
+    .srcColorBlendFactor      = VK_BLEND_FACTOR_ONE,
+    .dstColorBlendFactor      = VK_BLEND_FACTOR_ZERO,
+    .colorBlendOp             = VK_BLEND_OP_ADD,
+    .srcAlphaBlendFactor      = VK_BLEND_FACTOR_ONE,
+    .dstAlphaBlendFactor      = VK_BLEND_FACTOR_ZERO,
+    .alphaBlendOp             = VK_BLEND_OP_ADD,
+  };
+
+  VkPipelineColorBlendStateCreateInfo cb_ci = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+    .logicOpEnable            = VK_FALSE,
+    .logicOp                  = VK_LOGIC_OP_COPY,
+    .attachmentCount          = 1,
+    .pAttachments             = &cbas
+  };
+  
+  // pipeline layout (uniforms)
+  VkPipelineLayoutCreateInfo p_ci = {
+    .sType                    = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+    .setLayoutCount           = 0,
+    .pSetLayouts              = NULL,
+    .pushConstantRangeCount   = 0,
+    .pPushConstantRanges      = NULL
+  };
+
+  if (vkCreatePipelineLayout(device, &p_ci, NULL, &pipelineLayout) != VK_SUCCESS) {
+    os_abort(1);
+  }
+
+
+  vkDestroyShaderModule(device, frag_shader_module, NULL);
+  vkDestroyShaderModule(device, vert_shader_module, NULL);
 }
+
+internal VkShaderModule 
+create_shader_module(char* shader_path, shaderc_shader_kind shader_kind) {
+  shaderc_compilation_result_t res = compile_shader(shader_path, shader_kind);
+  
+  VkShaderModuleCreateInfo createInfo = {
+    .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+    .codeSize = shaderc_result_get_length(res),
+    .pCode = (u32*)shaderc_result_get_bytes(res),
+  };
+
+  VkShaderModule shader_module;
+  if (vkCreateShaderModule(device, &createInfo, NULL, &shader_module) != VK_SUCCESS) {
+    os_abort(1);
+  }
+
+  return shader_module;
+}
+

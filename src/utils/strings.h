@@ -34,7 +34,8 @@ struct string_array {
 // constructors
 #define STR_LIT(s) ((string){.str = (u8 *)s, .size = sizeof(s) - 1})
 #define STR_FMT(s) (i32) s.size, s.str
-internal inline string str_cstring(const char *cstr); 
+internal inline string str_cstr_to_str(const char *cstr); 
+internal char* str_str_to_cstr(Arena *arena, string str); 
 
 internal string_array str_array(string *strs, usize size, usize capacity);
 
