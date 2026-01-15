@@ -3,11 +3,10 @@
 
 #include "../../utils/platform.h"
 
-#include "../../third_party/volk/volk.c"
-#include "../../third_party/volk/volk.h"
-
 #include "../../third_party/shaderc/libshaderc/include/shaderc/shaderc.h"
 #include "vulkan/vulkan_core.h"
+
+#include "../../renderer/vertex/vertex.h"
 
 // validation layers
 #ifdef _MENG_DEBUG_MODE
@@ -23,16 +22,15 @@ struct QueueFamilyIndex {
 };
 
 global_variable const char *const validation_layers[] = {
-    "VK_LAYER_KHRONOS_validation"
-};
+    "VK_LAYER_KHRONOS_validation"};
 
 typedef struct SwapChainSupportDetails SwapChainSupportDetails;
 struct SwapChainSupportDetails {
-    VkSurfaceCapabilitiesKHR capabilities;
-    VkSurfaceFormatKHR* formats;
-    VkPresentModeKHR* present_modes;
-    u32 format_count;
-    u32 present_mode_count;
+  VkSurfaceCapabilitiesKHR capabilities;
+  VkSurfaceFormatKHR *formats;
+  VkPresentModeKHR *present_modes;
+  u32 format_count;
+  u32 present_mode_count;
 };
 
 typedef struct SwapChainImages SwapChainImages;
@@ -55,53 +53,68 @@ struct SwapChainFramebuffers {
 
 #define MAX_FRAMES_IN_FLIGHT 3
 
+global_variable Vertex vertices[3] = {
+    (Vertex){.color = {.x = 1.0f, .y = 1.0f, .z = 1.0f},
+             .pos   = {.x = 0.0f, .y = -0.5f}},
+    (Vertex){.color = {.x = 0.0f, .y = 1.0f, .z = 0.0f},
+             .pos   = {.x = 0.5f, .y = 0.5f}},
+    (Vertex){.color = {.x = 0.0f, .y = 0.0f, .z = 1.0f},
+             .pos   = {.x = -0.5f, .y = 0.5f}},
+};
 
-global_variable VkInstance                 instance;
-global_variable VkDebugUtilsMessengerEXT   debugMessenger;
-global_variable VkPhysicalDevice           physicalDevice;
-global_variable VkDevice                   device;
-global_variable VkPhysicalDeviceFeatures   deviceFeatures;
-global_variable VkQueue                    graphicsQueue;
-global_variable VkSurfaceKHR               surface;
-global_variable VkSwapchainKHR             swapChain;
-global_variable SwapChainImages            swapChainImages;
-global_variable VkFormat                   swapChainImageFormat;
-global_variable VkExtent2D                 swapChainExtent;
-global_variable SwapChainImageViews        swapChainImageViews;
-global_variable VkRenderPass               renderPass;
-global_variable VkPipelineLayout           pipelineLayout;
-global_variable VkPipeline                 graphicsPipeline;
-global_variable SwapChainFramebuffers      swapChainFramebuffers;
-global_variable VkCommandPool              commandPool;
-global_variable VkCommandBuffer            commandBuffers[MAX_FRAMES_IN_FLIGHT];
-global_variable VkSemaphore                imageAvailableSemaphores[MAX_FRAMES_IN_FLIGHT];
-global_variable VkSemaphore                renderFinishedSemaphores[MAX_FRAMES_IN_FLIGHT];
-global_variable VkFence                    inFlightFences[MAX_FRAMES_IN_FLIGHT];
+global_variable VkInstance instance;
+global_variable VkDebugUtilsMessengerEXT debugMessenger;
+global_variable VkPhysicalDevice physicalDevice;
+global_variable VkDevice device;
+global_variable VkPhysicalDeviceFeatures deviceFeatures;
+global_variable VkQueue graphicsQueue;
+global_variable VkSurfaceKHR surface;
+global_variable VkSwapchainKHR swapChain;
+global_variable SwapChainImages swapChainImages;
+global_variable VkFormat swapChainImageFormat;
+global_variable VkExtent2D swapChainExtent;
+global_variable SwapChainImageViews swapChainImageViews;
+global_variable VkRenderPass renderPass;
+global_variable VkPipelineLayout pipelineLayout;
+global_variable VkPipeline graphicsPipeline;
+global_variable SwapChainFramebuffers swapChainFramebuffers;
+global_variable VkCommandPool commandPool;
+global_variable VkCommandBuffer commandBuffers[MAX_FRAMES_IN_FLIGHT];
+global_variable VkSemaphore imageAvailableSemaphores[MAX_FRAMES_IN_FLIGHT];
+global_variable VkSemaphore renderFinishedSemaphores[MAX_FRAMES_IN_FLIGHT];
+global_variable VkFence inFlightFences[MAX_FRAMES_IN_FLIGHT];
+global_variable VkBuffer vertexBuffer;
+global_variable VkDeviceMemory vertexBufferMemory;
 
 global_variable u32 currentFrame;
 global_variable b32 framebufferResized;
-
 
 // setup functions
 internal void setup_renderer(void);
 inline internal b32 check_validation_layers(void);
 inline internal void pick_vulkan_device(void);
 inline internal void create_surface(void);
-inline internal SwapChainSupportDetails query_swap_chain_support(VkPhysicalDevice device);
+inline internal SwapChainSupportDetails
+query_swap_chain_support(VkPhysicalDevice device);
 inline internal void create_swapchain(void);
-inline internal QueueFamilyIndex find_graphics_qf_index(VkPhysicalDevice *device);
+inline internal QueueFamilyIndex
+find_graphics_qf_index(VkPhysicalDevice *device);
 inline internal void create_image_views(void);
 inline internal void create_render_pass(void);
 inline internal void create_graphics_pipeline(void);
 inline internal void create_framebuffers(void);
 inline internal void create_command_pool(void);
 inline internal void create_command_buffers(void);
-inline internal void record_command_buffer(VkCommandBuffer command_buffer, u32 index);
-internal VkShaderModule 
-create_shader_module(char* shader_path, shaderc_shader_kind shader_kind);
+inline internal void record_command_buffer(VkCommandBuffer command_buffer,
+                                           u32 index);
+internal VkShaderModule create_shader_module(char *shader_path,
+                                             shaderc_shader_kind shader_kind);
 inline internal void create_sync_objects(void);
+inline internal void create_vertex_buffer(void);
 inline internal void recreate_swapchain(void);
 inline internal void cleanup_swapchain(void);
+inline internal u32 find_memory_type(u32 type_filter,
+                                     VkMemoryPropertyFlags property_flags);
 
 // loop functions
 inline internal void draw_frame(void);

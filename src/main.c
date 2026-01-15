@@ -1,3 +1,6 @@
+#include "third_party/volk/volk.c"
+#include "third_party/volk/volk.h"
+
 #include "utils/arena.h"
 #include "utils/os.h"
 #include "utils/platform.h"
@@ -5,6 +8,7 @@
 #include "renderer/vulkan/vk.h"
 #include "window/glfw.h"
 #include "shader_manager/shader_manager.h"
+#include "renderer/vertex/vertex.h"
 
 #include "utils/arena.c"
 #include "utils/os.c"
@@ -12,6 +16,8 @@
 #include "renderer/vulkan/vk.c"
 #include "window/glfw.c"
 #include "shader_manager/shader_manager.c"
+#include "renderer/vertex/vertex.c"
+
 
 int main(void) {
   os_get_info();

@@ -123,6 +123,7 @@ internal void setup_renderer(void) {
   create_graphics_pipeline();
   create_framebuffers();
   create_command_pool();
+  create_vertex_buffer();
   create_command_buffers();
   create_sync_objects();
 
@@ -260,6 +261,8 @@ internal void cleanup_renderer(void) {
     vkDestroyImageView(device, swapChainImageViews.views[i], NULL);
   }
   vkDestroySwapchainKHR(device, swapChain, NULL);
+  vkDestroyBuffer(device, vertexBuffer, NULL);
+  vkFreeMemory(device, vertexBufferMemory, NULL);
   if (enable_validation_layers) {
     vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, NULL);
   }
@@ -488,9 +491,15 @@ inline internal void create_graphics_pipeline(void) {
                                                      frag_shader_stage_info};
 
   // vertex info
+  VkVertexInputBindingDescription bdescs = get_binding_description();
+  AttributeDescriptions adescs           = get_attribute_descriptions();
+
   VkPipelineVertexInputStateCreateInfo vis_ci = {
       .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-  };
+      .vertexBindingDescriptionCount   = 1,
+      .pVertexBindingDescriptions      = &bdescs,
+      .vertexAttributeDescriptionCount = adescs.count,
+      .pVertexAttributeDescriptions    = adescs.viad};
 
   // input assembly
   VkPipelineInputAssemblyStateCreateInfo ias_ci = {
@@ -735,12 +744,15 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                          .height   = (float)(swapChainExtent.height),
                          .minDepth = 0.0f,
                          .maxDepth = 1.0f};
-
   vkCmdSetViewport(command_buffer, 0, 1, &viewport);
 
   VkRect2D scissor = {.offset = {0, 0}, .extent = swapChainExtent};
-
   vkCmdSetScissor(command_buffer, 0, 1, &scissor);
+
+  VkBuffer vertexBuffers[] = {vertexBuffer};
+  VkDeviceSize offsets[] = {0};
+  vkCmdBindVertexBuffers(command_buffer, 0, 1, vertexBuffers, offsets);
+
   vkCmdDraw(command_buffer, 3, 1, 0, 0);
 
   vkCmdEndRenderPass(command_buffer);
@@ -861,4 +873,57 @@ inline internal void cleanup_swapchain(void) {
   }
 
   vkDestroySwapchainKHR(device, swapChain, NULL);
+}
+
+inline internal void create_vertex_buffer(void) {
+  VkBufferCreateInfo b_ci = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+                             .size  = sizeof(vertices),
+                             .usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+                             .sharingMode = VK_SHARING_MODE_EXCLUSIVE};
+
+  if (vkCreateBuffer(device, &b_ci, NULL, &vertexBuffer) != VK_SUCCESS) {
+    os_abort(1);
+  }
+
+  VkMemoryRequirements mem_reqs = {0};
+  vkGetBufferMemoryRequirements(device, vertexBuffer, &mem_reqs);
+
+  u32 memory_type_index = find_memory_type(
+      mem_reqs.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                                   VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+
+  VkMemoryAllocateInfo mem_ai = {
+      .sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+      .memoryTypeIndex = memory_type_index,
+      .allocationSize  = mem_reqs.size,
+  };
+
+  if (vkAllocateMemory(device, &mem_ai, NULL, &vertexBufferMemory) !=
+      VK_SUCCESS) {
+    os_abort(1);
+  }
+
+  vkBindBufferMemory(device, vertexBuffer, vertexBufferMemory, 0);
+
+  void *data;
+  vkMapMemory(device, vertexBufferMemory, 0, sizeof(vertices), 0, &data);
+    memcpy(data, vertices, sizeof(vertices));
+  vkUnmapMemory(device, vertexBufferMemory);
+}
+
+inline internal u32 find_memory_type(u32 type_filter,
+                                     VkMemoryPropertyFlags property_flags) {
+  VkPhysicalDeviceMemoryProperties mem_props = {0};
+  vkGetPhysicalDeviceMemoryProperties(physicalDevice, &mem_props);
+
+  for (u32 i = 0; i < mem_props.memoryTypeCount; ++i) {
+    if (type_filter & (1 << i) &&
+        (mem_props.memoryTypes[i].propertyFlags & property_flags)) {
+      return i;
+    }
+  }
+
+  os_abort(1);
+  // NOTE: SHOULD NOT GET HERE
+  return -1;
 }
