@@ -1,5 +1,6 @@
 #include "glfw.h"
 #include "../utils/os.h"
+#include "../renderer/vulkan/vk.h"
 
 internal void setup_window(void) {
   // initialize glfw
@@ -37,7 +38,8 @@ internal void cleanup_window(void) {
 
 internal void loop_window(void) {
   while (!glfwWindowShouldClose(window)) {
-    glfwSwapBuffers(window);
     glfwPollEvents();
+    draw_frame();
   }
+  vkDeviceWaitIdle(device);
 }

@@ -8,6 +8,7 @@
 #include "../../third_party/volk/volk.h"
 
 #include "../../third_party/shaderc/libshaderc/include/shaderc/shaderc.h"
+#include "vulkan/vulkan_core.h"
 
 // validation layers
 #ifdef _MENG_DEBUG_MODE
@@ -47,35 +48,57 @@ struct SwapChainImageViews {
   u64 count;
 };
 
-
-global_variable VkInstance                 instance              = { 0 };
-global_variable VkDebugUtilsMessengerEXT   debugMessenger        = { 0 };
-global_variable VkPhysicalDevice           physicalDevice        = { 0 };
-global_variable VkDevice                   device                = { 0 };
-global_variable VkPhysicalDeviceFeatures   deviceFeatures        = { 0 };
-global_variable VkQueue                    graphicsQueue         = { 0 };
-global_variable VkSurfaceKHR               surface               = { 0 };
-global_variable VkSwapchainKHR             swapChain             = { 0 };
-global_variable SwapChainImages            swapChainImages       = { 0 };
-global_variable VkFormat                   swapChainImageFormat  = { 0 };
-global_variable VkExtent2D                 swapChainExtent       = { 0 };
-global_variable SwapChainImageViews        swapChainImageViews   = { 0 };
-global_variable VkPipelineLayout           pipelineLayout        = { 0 };
+typedef struct SwapChainFramebuffers SwapChainFramebuffers;
+struct SwapChainFramebuffers {
+  VkFramebuffer *fbs;
+  u64 count;
+};
 
 
+global_variable VkInstance                 instance;
+global_variable VkDebugUtilsMessengerEXT   debugMessenger;
+global_variable VkPhysicalDevice           physicalDevice;
+global_variable VkDevice                   device;
+global_variable VkPhysicalDeviceFeatures   deviceFeatures;
+global_variable VkQueue                    graphicsQueue;
+global_variable VkSurfaceKHR               surface;
+global_variable VkSwapchainKHR             swapChain;
+global_variable SwapChainImages            swapChainImages;
+global_variable VkFormat                   swapChainImageFormat;
+global_variable VkExtent2D                 swapChainExtent;
+global_variable SwapChainImageViews        swapChainImageViews;
+global_variable VkRenderPass               renderPass;
+global_variable VkPipelineLayout           pipelineLayout;
+global_variable VkPipeline                 graphicsPipeline;
+global_variable SwapChainFramebuffers      swapChainFramebuffers;
+global_variable VkCommandPool              commandPool;
+global_variable VkCommandBuffer            commandBuffer;
+global_variable VkSemaphore                imageAvailableSemaphore;
+global_variable VkSemaphore                renderFinishedSemaphore;
+global_variable VkFence                    inFlightFence;
+
+
+// setup functions
 internal void setup_renderer(void);
 inline internal b32 check_validation_layers(void);
 inline internal void pick_vulkan_device(void);
 inline internal void create_surface(void);
 inline internal SwapChainSupportDetails query_swap_chain_support(VkPhysicalDevice device);
 inline internal void create_swapchain(void);
-inline internal QueueFamilyIndex is_device_suitable(VkPhysicalDevice *device);
+inline internal QueueFamilyIndex find_graphics_qf_index(VkPhysicalDevice *device);
 inline internal void create_image_views(void);
+inline internal void create_render_pass(void);
 inline internal void create_graphics_pipeline(void);
-
+inline internal void create_framebuffers(void);
+inline internal void create_command_pool(void);
+inline internal void create_command_buffer(void);
+inline internal void record_command_buffer(u32 index);
 internal VkShaderModule 
 create_shader_module(char* shader_path, shaderc_shader_kind shader_kind);
+inline internal void create_sync_objects(void);
 
+// loop functions
+inline internal void draw_frame(void);
 
 // TODO: should check if should call vkDestroy
 // explicitly or should let the os handle the cleanup

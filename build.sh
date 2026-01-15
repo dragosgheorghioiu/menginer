@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # -------------------------
-# Build GLFW (static)
+# build glfw
 # -------------------------
 build_glfw() {
   echo "Building GLFW (static)..."
@@ -24,7 +24,7 @@ build_glfw() {
 }
 
 # -------------------------
-# Build shaderc (shared)
+# build shaderc
 # -------------------------
 build_shaderc() {
   echo "Building shaderc..."
@@ -34,7 +34,6 @@ build_shaderc() {
   local ARCH=$(uname -m)
   local CMAKE_ARCH_ARGS=""
 
-  # Sync dependencies if needed
   if [[ ! -d "$SHADERC_DIR/third_party/spirv-tools" ]]; then
     (cd "$SHADERC_DIR" && python3 utils/git-sync-deps)
   fi
@@ -67,7 +66,7 @@ build_shaderc() {
 }
 
 # -------------------------
-# Prepare build
+# build deps
 # -------------------------
 GLFW_LIB="src/third_party/glfw/build/src/libglfw3.a"
 [[ -f "$GLFW_LIB" ]] || build_glfw
@@ -76,11 +75,10 @@ SHADERC_LIB_DIR="src/third_party/shaderc/build/libshaderc"
 [[ -d "$SHADERC_LIB_DIR" ]] || build_shaderc
 
 # -------------------------
-# Compiler flags
+# compiler flags
 # -------------------------
 gcc_common_flags="
   -std=c17 -pedantic
-  -Wall
   -fPIE -fstack-protector-strong
   -fno-omit-frame-pointer
   -fno-common
@@ -119,7 +117,7 @@ case "$(uname -s)" in
 esac
 
 # -------------------------
-# Build engine
+# build engine
 # -------------------------
 mkdir -p "bin/$1"
 cc $CFLAGS src/main.c \
