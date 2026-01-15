@@ -18,4 +18,6 @@ internal void loop_window(void);
 internal void key_callback(GLFWwindow *window, int key, int scancode,
                            int action, int mods);
 
+internal void framebufferResizeCallback(GLFWwindow *window, int width, int height);
+
 #endif // GLFW_H_

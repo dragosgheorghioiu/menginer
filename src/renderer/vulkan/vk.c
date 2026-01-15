@@ -123,7 +123,7 @@ internal void setup_renderer(void) {
   create_graphics_pipeline();
   create_framebuffers();
   create_command_pool();
-  create_command_buffer();
+  create_command_buffers();
   create_sync_objects();
 
   arena_release_scratch(&scratch_arena);
@@ -173,7 +173,8 @@ internal inline void create_swapchain(void) {
   }
 
   // image count
-  u32 image_count = scsd.capabilities.minImageCount + 1;
+  u32 image_count =
+      CLAMP_BOT(scsd.capabilities.minImageCount, MAX_FRAMES_IN_FLIGHT) + 1;
   if (scsd.capabilities.maxImageCount != 0)
     image_count = CLAMP_TOP(scsd.capabilities.maxImageCount, image_count);
 
@@ -243,9 +244,11 @@ query_swap_chain_support(VkPhysicalDevice device) {
 }
 
 internal void cleanup_renderer(void) {
-  vkDestroyFence(device, inFlightFence, NULL);
-  vkDestroySemaphore(device, imageAvailableSemaphore, NULL);
-  vkDestroySemaphore(device, renderFinishedSemaphore, NULL);
+  for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
+    vkDestroyFence(device, inFlightFences[i], NULL);
+    vkDestroySemaphore(device, imageAvailableSemaphores[i], NULL);
+    vkDestroySemaphore(device, renderFinishedSemaphores[i], NULL);
+  }
   vkDestroyCommandPool(device, commandPool, NULL);
   for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
     vkDestroyFramebuffer(device, swapChainFramebuffers.fbs[i], NULL);
@@ -691,24 +694,25 @@ internal inline void create_command_pool(void) {
   }
 }
 
-internal inline void create_command_buffer(void) {
+internal inline void create_command_buffers(void) {
   VkCommandBufferAllocateInfo cb_ai = {
       .sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
       .commandPool        = commandPool,
       .level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
-      .commandBufferCount = 1};
+      .commandBufferCount = MAX_FRAMES_IN_FLIGHT};
 
-  if (vkAllocateCommandBuffers(device, &cb_ai, &commandBuffer) != VK_SUCCESS) {
+  if (vkAllocateCommandBuffers(device, &cb_ai, commandBuffers) != VK_SUCCESS) {
     os_abort(1);
   }
 }
 
-inline internal void record_command_buffer(u32 image_index) {
+inline internal void record_command_buffer(VkCommandBuffer command_buffer,
+                                           u32 image_index) {
   VkCommandBufferBeginInfo cb_bi = {
       .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
   };
 
-  if (vkBeginCommandBuffer(commandBuffer, &cb_bi) != VK_SUCCESS) {
+  if (vkBeginCommandBuffer(command_buffer, &cb_bi) != VK_SUCCESS) {
     os_abort(1);
   }
 
@@ -721,8 +725,8 @@ inline internal void record_command_buffer(u32 image_index) {
       .clearValueCount = 1,
       .pClearValues    = &cl_color};
 
-  vkCmdBeginRenderPass(commandBuffer, &rp_ci, VK_SUBPASS_CONTENTS_INLINE);
-  vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+  vkCmdBeginRenderPass(command_buffer, &rp_ci, VK_SUBPASS_CONTENTS_INLINE);
+  vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                     graphicsPipeline);
 
   VkViewport viewport = {.x        = 0.0f,
@@ -732,15 +736,15 @@ inline internal void record_command_buffer(u32 image_index) {
                          .minDepth = 0.0f,
                          .maxDepth = 1.0f};
 
-  vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
+  vkCmdSetViewport(command_buffer, 0, 1, &viewport);
 
   VkRect2D scissor = {.offset = {0, 0}, .extent = swapChainExtent};
 
-  vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-  vkCmdDraw(commandBuffer, 3, 1, 0, 0);
+  vkCmdSetScissor(command_buffer, 0, 1, &scissor);
+  vkCmdDraw(command_buffer, 3, 1, 0, 0);
 
-  vkCmdEndRenderPass(commandBuffer);
-  if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS) {
+  vkCmdEndRenderPass(command_buffer);
+  if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS) {
     os_abort(1);
   }
 }
@@ -751,57 +755,110 @@ inline internal void create_sync_objects(void) {
   VkFenceCreateInfo f_ci      = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
                                  .flags = VK_FENCE_CREATE_SIGNALED_BIT};
 
-  if (vkCreateSemaphore(device, &sm_ci, NULL, &imageAvailableSemaphore) !=
-      VK_SUCCESS) {
-    os_abort(1);
-  }
-  if (vkCreateSemaphore(device, &sm_ci, NULL, &renderFinishedSemaphore) !=
-      VK_SUCCESS) {
-    os_abort(1);
-  }
-  if (vkCreateFence(device, &f_ci, NULL, &inFlightFence) != VK_SUCCESS) {
-    os_abort(1);
+  for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
+    if (vkCreateSemaphore(device, &sm_ci, NULL, &imageAvailableSemaphores[i]) !=
+        VK_SUCCESS) {
+      os_abort(1);
+    }
+    if (vkCreateSemaphore(device, &sm_ci, NULL, &renderFinishedSemaphores[i]) !=
+        VK_SUCCESS) {
+      os_abort(1);
+    }
+    if (vkCreateFence(device, &f_ci, NULL, &inFlightFences[i]) != VK_SUCCESS) {
+      os_abort(1);
+    }
   }
 }
 
 inline internal void draw_frame(void) {
   // wait for frame to finish rendering
-  vkWaitForFences(device, 1, &inFlightFence, 1, UINT64_MAX);
-  vkResetFences(device, 1, &inFlightFence);
+  vkWaitForFences(device, 1, &inFlightFences[currentFrame], 1, UINT64_MAX);
 
   // acquire next frame
-  u32 image_index = 0;
-  vkAcquireNextImageKHR(device, swapChain, UINT64_MAX, imageAvailableSemaphore,
-                        VK_NULL_HANDLE, &image_index);
+  u32 image_index         = 0;
+  VkResult acquire_result = vkAcquireNextImageKHR(
+      device, swapChain, UINT64_MAX, imageAvailableSemaphores[currentFrame],
+      VK_NULL_HANDLE, &image_index);
+
+  if (acquire_result == VK_ERROR_OUT_OF_DATE_KHR) {
+    recreate_swapchain();
+    return;
+  } else if (acquire_result != VK_SUCCESS &&
+             acquire_result != VK_SUBOPTIMAL_KHR) {
+    os_abort(1);
+  }
+
+  vkResetFences(device, 1, &inFlightFences[currentFrame]);
 
   // submit frame
-  vkResetCommandBuffer(commandBuffer, 0);
-  record_command_buffer(image_index);
+  vkResetCommandBuffer(commandBuffers[currentFrame], 0);
+  record_command_buffer(commandBuffers[currentFrame], image_index);
 
   VkPipelineStageFlags wait_stages[] = {
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
   VkSubmitInfo si = {
       .sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO,
       .waitSemaphoreCount   = 1,
-      .pWaitSemaphores      = &imageAvailableSemaphore,
+      .pWaitSemaphores      = &imageAvailableSemaphores[currentFrame],
       .pWaitDstStageMask    = wait_stages,
       .commandBufferCount   = 1,
-      .pCommandBuffers      = &commandBuffer,
+      .pCommandBuffers      = &commandBuffers[currentFrame],
       .signalSemaphoreCount = 1,
-      .pSignalSemaphores    = &renderFinishedSemaphore,
+      .pSignalSemaphores    = &renderFinishedSemaphores[currentFrame],
   };
 
-  if (vkQueueSubmit(graphicsQueue, 1, &si, inFlightFence) != VK_SUCCESS) {
+  if (vkQueueSubmit(graphicsQueue, 1, &si, inFlightFences[currentFrame]) !=
+      VK_SUCCESS) {
     os_abort(1);
   }
 
   // present frame
   VkPresentInfoKHR pi = {.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
                          .waitSemaphoreCount = 1,
-                         .pWaitSemaphores    = &renderFinishedSemaphore,
-                         .swapchainCount     = 1,
-                         .pSwapchains        = &swapChain,
-                         .pImageIndices      = &image_index};
+                         .pWaitSemaphores =
+                             &renderFinishedSemaphores[currentFrame],
+                         .swapchainCount = 1,
+                         .pSwapchains    = &swapChain,
+                         .pImageIndices  = &image_index};
 
-  vkQueuePresentKHR(graphicsQueue, &pi);
+  VkResult present_result = vkQueuePresentKHR(graphicsQueue, &pi);
+  if (present_result == VK_ERROR_OUT_OF_DATE_KHR ||
+      present_result == VK_SUBOPTIMAL_KHR || framebufferResized) {
+    framebufferResized = 0;
+    recreate_swapchain();
+  } else if (present_result != VK_SUCCESS) {
+    os_abort(1);
+  }
+
+  currentFrame = (currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
+}
+
+inline internal void recreate_swapchain(void) {
+  i32 width = 0, height = 0;
+  glfwGetFramebufferSize(window, &width, &height);
+
+  while (width == 0 || height == 0) {
+    glfwGetFramebufferSize(window, &width, &height);
+    glfwWaitEvents();
+  }
+
+  vkDeviceWaitIdle(device);
+
+  cleanup_swapchain();
+
+  create_swapchain();
+  create_image_views();
+  create_framebuffers();
+}
+
+inline internal void cleanup_swapchain(void) {
+  for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
+    vkDestroyFramebuffer(device, swapChainFramebuffers.fbs[i], NULL);
+  }
+
+  for (u32 i = 0; i < swapChainImageViews.count; ++i) {
+    vkDestroyImageView(device, swapChainImageViews.views[i], NULL);
+  }
+
+  vkDestroySwapchainKHR(device, swapChain, NULL);
 }

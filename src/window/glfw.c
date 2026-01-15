@@ -18,6 +18,7 @@ internal void setup_window(void) {
   }
 
   glfwSetKeyCallback(window, key_callback);
+  glfwSetFramebufferSizeCallback(window, framebufferResizeCallback);
 }
 
 void key_callback(GLFWwindow *window, int key, int scancode, int action,
@@ -42,4 +43,8 @@ internal void loop_window(void) {
     draw_frame();
   }
   vkDeviceWaitIdle(device);
+}
+
+internal void framebufferResizeCallback(GLFWwindow *window, int width, int height) {
+  framebufferResized = 1;
 }

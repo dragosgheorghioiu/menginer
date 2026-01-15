@@ -2,7 +2,6 @@
 #define RENDERER_VULKAN_H_
 
 #include "../../utils/platform.h"
-#include "../../utils/strings.h"
 
 #include "../../third_party/volk/volk.c"
 #include "../../third_party/volk/volk.h"
@@ -54,6 +53,8 @@ struct SwapChainFramebuffers {
   u64 count;
 };
 
+#define MAX_FRAMES_IN_FLIGHT 3
+
 
 global_variable VkInstance                 instance;
 global_variable VkDebugUtilsMessengerEXT   debugMessenger;
@@ -72,10 +73,13 @@ global_variable VkPipelineLayout           pipelineLayout;
 global_variable VkPipeline                 graphicsPipeline;
 global_variable SwapChainFramebuffers      swapChainFramebuffers;
 global_variable VkCommandPool              commandPool;
-global_variable VkCommandBuffer            commandBuffer;
-global_variable VkSemaphore                imageAvailableSemaphore;
-global_variable VkSemaphore                renderFinishedSemaphore;
-global_variable VkFence                    inFlightFence;
+global_variable VkCommandBuffer            commandBuffers[MAX_FRAMES_IN_FLIGHT];
+global_variable VkSemaphore                imageAvailableSemaphores[MAX_FRAMES_IN_FLIGHT];
+global_variable VkSemaphore                renderFinishedSemaphores[MAX_FRAMES_IN_FLIGHT];
+global_variable VkFence                    inFlightFences[MAX_FRAMES_IN_FLIGHT];
+
+global_variable u32 currentFrame;
+global_variable b32 framebufferResized;
 
 
 // setup functions
@@ -91,11 +95,13 @@ inline internal void create_render_pass(void);
 inline internal void create_graphics_pipeline(void);
 inline internal void create_framebuffers(void);
 inline internal void create_command_pool(void);
-inline internal void create_command_buffer(void);
-inline internal void record_command_buffer(u32 index);
+inline internal void create_command_buffers(void);
+inline internal void record_command_buffer(VkCommandBuffer command_buffer, u32 index);
 internal VkShaderModule 
 create_shader_module(char* shader_path, shaderc_shader_kind shader_kind);
 inline internal void create_sync_objects(void);
+inline internal void recreate_swapchain(void);
+inline internal void cleanup_swapchain(void);
 
 // loop functions
 inline internal void draw_frame(void);
