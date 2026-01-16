@@ -58,16 +58,19 @@ struct Semaphores {
   u64 count;
 };
 
-global_variable Vertex vertices[3] = {
+global_variable Vertex vertices[4] = {
     {.color = {.x = 1.0f, .y = 0.0f, .z = 0.0f},
-     .pos   = {.x = 0.0f, .y = -0.5f}},
-    {.color = {.x = 0.0f, .y = 1.0f, .z = 0.0f}, .pos = {.x = 0.5f, .y = 0.5f}},
-    {.color = {.x = 0.0f, .y = 0.0f, .z = 1.0f},
-     .pos   = {.x = -0.5f, .y = 0.5f}},
+     .pos   = {.x = -0.5f, .y = -0.5f}},
+    {.color = {.x = 0.0f, .y = 1.0f, .z = 0.0f},
+     .pos   = {.x = 0.5f, .y = -0.5f}},
+    {.color = {.x = 0.0f, .y = 0.0f, .z = 1.0f}, .pos = {.x = 0.5f, .y = 0.5f}},
+    {.color = {.x = 0.0f, .y = 1.0f, .z = 0.0f}, .pos = {.x = -0.5f, .y = 0.5f}},
 };
 
+global_variable u16 indices[6] = {0, 1, 2, 2, 3, 0};
+
 #define MAX_FRAMES_IN_FLIGHT 2
-global_variable Arena *meng_vk_arena;
+global_variable Arena *__meng_vk_arena;
 
 global_variable VkInstance instance;
 global_variable VkDebugUtilsMessengerEXT debugMessenger;
@@ -90,6 +93,8 @@ global_variable VkCommandBuffer commandBuffers[MAX_FRAMES_IN_FLIGHT];
 global_variable VkFence inFlightFences[MAX_FRAMES_IN_FLIGHT];
 global_variable VkBuffer vertexBuffer;
 global_variable VkDeviceMemory vertexBufferMemory;
+global_variable VkBuffer indexBuffer;
+global_variable VkDeviceMemory indexBufferMemory;
 global_variable Semaphores imageAvailableSemaphores;
 global_variable Semaphores renderFinishedSemaphores;
 
@@ -118,10 +123,17 @@ internal VkShaderModule create_shader_module(char *shader_path,
                                              shaderc_shader_kind shader_kind);
 inline internal void create_sync_objects(void);
 inline internal void create_vertex_buffer(void);
+inline internal void create_index_buffer(void);
+inline internal void create_buffer(VkDeviceSize size, VkBufferUsageFlags usage,
+                                   VkMemoryPropertyFlags properties,
+                                   VkBuffer *buffer,
+                                   VkDeviceMemory *bufferMemory);
 inline internal void recreate_swapchain(void);
 inline internal void cleanup_swapchain(void);
 inline internal u32 find_memory_type(u32 type_filter,
                                      VkMemoryPropertyFlags property_flags);
+inline internal void copy_buffer(VkBuffer src, VkBuffer dest,
+                                 VkDeviceSize size);
 
 // loop functions
 inline internal void draw_frame(void);
