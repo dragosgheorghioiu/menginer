@@ -9,9 +9,8 @@
 #include <string.h>
 #include <vulkan/vulkan_core.h>
 
-// NOTE: should replace scratch arenas with a vk_init arena
 internal void setup_renderer(void) {
-  ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+  meng_vk_arena = arena_alloc();
 
   if (volkInitialize() != VK_SUCCESS) {
     printf("could not init initialize volk");
@@ -54,8 +53,8 @@ internal void setup_renderer(void) {
   enabled_extension_count += 2;
 #endif
 
-  const char **extensions = arena_push_array(scratch_arena.arena, const char *,
-                                             enabled_extension_count);
+  const char **extensions =
+      arena_push_array(meng_vk_arena, const char *, enabled_extension_count);
 
   memcpy(extensions, glfwExtensions, glfwExtensionCount * sizeof(char *));
 
@@ -64,6 +63,7 @@ internal void setup_renderer(void) {
   }
 
   u32 ext_index = glfwExtensionCount;
+
 #ifdef __APPLE__
   extensions[ext_index++] = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
   extensions[ext_index++] = "VK_KHR_get_physical_device_properties2";
@@ -126,13 +126,9 @@ internal void setup_renderer(void) {
   create_vertex_buffer();
   create_command_buffers();
   create_sync_objects();
-
-  arena_release_scratch(&scratch_arena);
 }
 
 internal inline void create_swapchain(void) {
-  ArenaTemp scratch = arena_get_scratch(NULL, 0);
-
   SwapChainSupportDetails scsd = query_swap_chain_support(physicalDevice);
 
   // format
@@ -179,7 +175,6 @@ internal inline void create_swapchain(void) {
   if (scsd.capabilities.maxImageCount != 0)
     image_count = CLAMP_TOP(scsd.capabilities.maxImageCount, image_count);
 
-  // create the swapchain
   VkSwapchainCreateInfoKHR swapChainCreateInfo = {
       .sType            = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
       .surface          = surface,
@@ -203,20 +198,17 @@ internal inline void create_swapchain(void) {
 
   vkGetSwapchainImagesKHR(device, swapChain, &image_count, NULL);
   swapChainImages = (SwapChainImages){
-      .images = arena_push_array(scratch.arena, VkImage, image_count),
+      .images = arena_push_array(meng_vk_arena, VkImage, image_count),
       .count  = image_count};
   vkGetSwapchainImagesKHR(device, swapChain, &image_count,
                           swapChainImages.images);
 
   swapChainImageFormat = sf.format;
   swapChainExtent      = swap_extent;
-
-  arena_release_scratch(&scratch);
 }
 
 internal inline SwapChainSupportDetails
 query_swap_chain_support(VkPhysicalDevice device) {
-  ArenaTemp scratch            = arena_get_scratch(NULL, 0);
   SwapChainSupportDetails scsd = {0};
 
   vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface,
@@ -226,7 +218,7 @@ query_swap_chain_support(VkPhysicalDevice device) {
                                        NULL);
   if (scsd.format_count != 0) {
     scsd.formats =
-        arena_push_array(scratch.arena, VkSurfaceFormatKHR, scsd.format_count);
+        arena_push_array(meng_vk_arena, VkSurfaceFormatKHR, scsd.format_count);
     vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &scsd.format_count,
                                          scsd.formats);
   }
@@ -234,21 +226,22 @@ query_swap_chain_support(VkPhysicalDevice device) {
   vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface,
                                             &scsd.present_mode_count, NULL);
   if (scsd.present_mode_count != 0) {
-    scsd.present_modes = arena_push_array(scratch.arena, VkPresentModeKHR,
+    scsd.present_modes = arena_push_array(meng_vk_arena, VkPresentModeKHR,
                                           scsd.present_mode_count);
     vkGetPhysicalDeviceSurfacePresentModesKHR(
         device, surface, &scsd.present_mode_count, scsd.present_modes);
   }
 
   return scsd;
-  arena_release_scratch(&scratch);
 }
 
 internal void cleanup_renderer(void) {
+  for (u32 i = 0; i < swapChainImages.count; ++i) {
+    vkDestroySemaphore(device, renderFinishedSemaphores.semaphores[i], NULL);
+  }
   for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
     vkDestroyFence(device, inFlightFences[i], NULL);
-    vkDestroySemaphore(device, imageAvailableSemaphores[i], NULL);
-    vkDestroySemaphore(device, renderFinishedSemaphores[i], NULL);
+    vkDestroySemaphore(device, imageAvailableSemaphores.semaphores[i], NULL);
   }
   vkDestroyCommandPool(device, commandPool, NULL);
   for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
@@ -269,6 +262,8 @@ internal void cleanup_renderer(void) {
   vkDestroyDevice(device, NULL);
   vkDestroySurfaceKHR(instance, surface, NULL);
   vkDestroyInstance(instance, NULL);
+
+  arena_clear(meng_vk_arena);
 }
 
 inline internal void pick_vulkan_device(void) {
@@ -354,12 +349,15 @@ inline internal void pick_vulkan_device(void) {
   volkLoadDevice(device);
 
   vkGetDeviceQueue(device, familyIndex.index, 0, &graphicsQueue);
+
+  arena_release_scratch(&scratch_arena);
 }
 
 inline internal QueueFamilyIndex
 find_graphics_qf_index(VkPhysicalDevice *device) {
   ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
-  u32 queue_family_count  = 0;
+
+  u32 queue_family_count = 0;
   vkGetPhysicalDeviceQueueFamilyProperties(*device, &queue_family_count, NULL);
 
   VkQueueFamilyProperties *queue_families = arena_push_array(
@@ -380,6 +378,8 @@ find_graphics_qf_index(VkPhysicalDevice *device) {
       .found = 0,
       .index = 0,
   };
+
+  arena_release_scratch(&scratch_arena);
 }
 
 internal inline void create_surface(void) {
@@ -418,6 +418,7 @@ inline internal b32 check_validation_layers(void) {
     }
   }
 
+  arena_release_scratch(&scratch_arena);
   return (res);
 }
 
@@ -436,10 +437,8 @@ debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
 }
 
 inline internal void create_image_views(void) {
-  ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
-
   swapChainImageViews.views =
-      arena_push_array(scratch_arena.arena, VkImageView, swapChainImages.count);
+      arena_push_array(meng_vk_arena, VkImageView, swapChainImages.count);
   swapChainImageViews.count = swapChainImages.count;
 
   for (u32 i = 0; i < swapChainImages.count; ++i) {
@@ -668,11 +667,9 @@ inline internal void create_render_pass(void) {
 }
 
 internal inline void create_framebuffers(void) {
-  ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
-
   swapChainFramebuffers = (SwapChainFramebuffers){
       .count = swapChainImages.count,
-      .fbs   = arena_push_array(scratch_arena.arena, VkFramebuffer,
+      .fbs   = arena_push_array(meng_vk_arena, VkFramebuffer,
                                 swapChainImages.count)};
 
   for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
@@ -750,7 +747,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
   vkCmdSetScissor(command_buffer, 0, 1, &scissor);
 
   VkBuffer vertexBuffers[] = {vertexBuffer};
-  VkDeviceSize offsets[] = {0};
+  VkDeviceSize offsets[]   = {0};
   vkCmdBindVertexBuffers(command_buffer, 0, 1, vertexBuffers, offsets);
 
   vkCmdDraw(command_buffer, 3, 1, 0, 0);
@@ -762,34 +759,50 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
 }
 
 inline internal void create_sync_objects(void) {
-  VkSemaphoreCreateInfo sm_ci = {.sType =
-                                     VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
-  VkFenceCreateInfo f_ci      = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
-                                 .flags = VK_FENCE_CREATE_SIGNALED_BIT};
+  VkSemaphoreCreateInfo sm_ci = {
+      .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO
+  };
+  VkFenceCreateInfo f_ci = {
+      .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+      .flags = VK_FENCE_CREATE_SIGNALED_BIT
+  };
+
+  imageAvailableSemaphores = (Semaphores){
+      .count = MAX_FRAMES_IN_FLIGHT,
+      .semaphores = arena_push_array(meng_vk_arena, VkSemaphore, MAX_FRAMES_IN_FLIGHT)
+  };
+
+  renderFinishedSemaphores = (Semaphores){
+      .count = swapChainImages.count,
+      .semaphores = arena_push_array(meng_vk_arena, VkSemaphore, swapChainImages.count)
+  };
 
   for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-    if (vkCreateSemaphore(device, &sm_ci, NULL, &imageAvailableSemaphores[i]) !=
-        VK_SUCCESS) {
-      os_abort(1);
-    }
-    if (vkCreateSemaphore(device, &sm_ci, NULL, &renderFinishedSemaphores[i]) !=
-        VK_SUCCESS) {
+    if (vkCreateSemaphore(device, &sm_ci, NULL,
+                          &imageAvailableSemaphores.semaphores[i]) != VK_SUCCESS) {
       os_abort(1);
     }
     if (vkCreateFence(device, &f_ci, NULL, &inFlightFences[i]) != VK_SUCCESS) {
       os_abort(1);
     }
   }
+
+  for (u32 i = 0; i < swapChainImages.count; ++i) {
+    if (vkCreateSemaphore(device, &sm_ci, NULL,
+                          &renderFinishedSemaphores.semaphores[i]) != VK_SUCCESS) {
+      os_abort(1);
+    }
+  }
 }
 
 inline internal void draw_frame(void) {
-  // wait for frame to finish rendering
   vkWaitForFences(device, 1, &inFlightFences[currentFrame], 1, UINT64_MAX);
 
-  // acquire next frame
-  u32 image_index         = 0;
+  u32 image_index = 0;
+  
   VkResult acquire_result = vkAcquireNextImageKHR(
-      device, swapChain, UINT64_MAX, imageAvailableSemaphores[currentFrame],
+      device, swapChain, UINT64_MAX,
+      imageAvailableSemaphores.semaphores[currentFrame],
       VK_NULL_HANDLE, &image_index);
 
   if (acquire_result == VK_ERROR_OUT_OF_DATE_KHR) {
@@ -802,21 +815,21 @@ inline internal void draw_frame(void) {
 
   vkResetFences(device, 1, &inFlightFences[currentFrame]);
 
-  // submit frame
   vkResetCommandBuffer(commandBuffers[currentFrame], 0);
   record_command_buffer(commandBuffers[currentFrame], image_index);
 
   VkPipelineStageFlags wait_stages[] = {
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
+      
   VkSubmitInfo si = {
-      .sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-      .waitSemaphoreCount   = 1,
-      .pWaitSemaphores      = &imageAvailableSemaphores[currentFrame],
-      .pWaitDstStageMask    = wait_stages,
-      .commandBufferCount   = 1,
-      .pCommandBuffers      = &commandBuffers[currentFrame],
+      .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+      .waitSemaphoreCount = 1,
+      .pWaitSemaphores = &imageAvailableSemaphores.semaphores[currentFrame], 
+      .pWaitDstStageMask = wait_stages,
+      .commandBufferCount = 1,
+      .pCommandBuffers = &commandBuffers[currentFrame],
       .signalSemaphoreCount = 1,
-      .pSignalSemaphores    = &renderFinishedSemaphores[currentFrame],
+      .pSignalSemaphores = &renderFinishedSemaphores.semaphores[image_index], 
   };
 
   if (vkQueueSubmit(graphicsQueue, 1, &si, inFlightFences[currentFrame]) !=
@@ -824,16 +837,17 @@ inline internal void draw_frame(void) {
     os_abort(1);
   }
 
-  // present frame
-  VkPresentInfoKHR pi = {.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
-                         .waitSemaphoreCount = 1,
-                         .pWaitSemaphores =
-                             &renderFinishedSemaphores[currentFrame],
-                         .swapchainCount = 1,
-                         .pSwapchains    = &swapChain,
-                         .pImageIndices  = &image_index};
+  VkPresentInfoKHR pi = {
+      .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
+      .waitSemaphoreCount = 1,
+      .pWaitSemaphores = &renderFinishedSemaphores.semaphores[image_index],
+      .swapchainCount = 1,
+      .pSwapchains = &swapChain,
+      .pImageIndices = &image_index
+  };
 
   VkResult present_result = vkQueuePresentKHR(graphicsQueue, &pi);
+  
   if (present_result == VK_ERROR_OUT_OF_DATE_KHR ||
       present_result == VK_SUBOPTIMAL_KHR || framebufferResized) {
     framebufferResized = 0;
@@ -907,7 +921,7 @@ inline internal void create_vertex_buffer(void) {
 
   void *data;
   vkMapMemory(device, vertexBufferMemory, 0, sizeof(vertices), 0, &data);
-    memcpy(data, vertices, sizeof(vertices));
+  memcpy(data, vertices, sizeof(vertices));
   vkUnmapMemory(device, vertexBufferMemory);
 }
 

@@ -1,6 +1,7 @@
 #ifndef RENDERER_VULKAN_H_
 #define RENDERER_VULKAN_H_
 
+#include "../../utils/arena.h"
 #include "../../utils/platform.h"
 
 #include "../../third_party/shaderc/libshaderc/include/shaderc/shaderc.h"
@@ -51,16 +52,22 @@ struct SwapChainFramebuffers {
   u64 count;
 };
 
-#define MAX_FRAMES_IN_FLIGHT 3
+typedef struct Semaphores Semaphores;
+struct Semaphores {
+  VkSemaphore *semaphores;
+  u64 count;
+};
 
 global_variable Vertex vertices[3] = {
-    (Vertex){.color = {.x = 1.0f, .y = 1.0f, .z = 1.0f},
-             .pos   = {.x = 0.0f, .y = -0.5f}},
-    (Vertex){.color = {.x = 0.0f, .y = 1.0f, .z = 0.0f},
-             .pos   = {.x = 0.5f, .y = 0.5f}},
-    (Vertex){.color = {.x = 0.0f, .y = 0.0f, .z = 1.0f},
-             .pos   = {.x = -0.5f, .y = 0.5f}},
+    {.color = {.x = 1.0f, .y = 0.0f, .z = 0.0f},
+     .pos   = {.x = 0.0f, .y = -0.5f}},
+    {.color = {.x = 0.0f, .y = 1.0f, .z = 0.0f}, .pos = {.x = 0.5f, .y = 0.5f}},
+    {.color = {.x = 0.0f, .y = 0.0f, .z = 1.0f},
+     .pos   = {.x = -0.5f, .y = 0.5f}},
 };
+
+#define MAX_FRAMES_IN_FLIGHT 2
+global_variable Arena *meng_vk_arena;
 
 global_variable VkInstance instance;
 global_variable VkDebugUtilsMessengerEXT debugMessenger;
@@ -80,11 +87,11 @@ global_variable VkPipeline graphicsPipeline;
 global_variable SwapChainFramebuffers swapChainFramebuffers;
 global_variable VkCommandPool commandPool;
 global_variable VkCommandBuffer commandBuffers[MAX_FRAMES_IN_FLIGHT];
-global_variable VkSemaphore imageAvailableSemaphores[MAX_FRAMES_IN_FLIGHT];
-global_variable VkSemaphore renderFinishedSemaphores[MAX_FRAMES_IN_FLIGHT];
 global_variable VkFence inFlightFences[MAX_FRAMES_IN_FLIGHT];
 global_variable VkBuffer vertexBuffer;
 global_variable VkDeviceMemory vertexBufferMemory;
+global_variable Semaphores imageAvailableSemaphores;
+global_variable Semaphores renderFinishedSemaphores;
 
 global_variable u32 currentFrame;
 global_variable b32 framebufferResized;
