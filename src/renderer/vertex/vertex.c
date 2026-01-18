@@ -16,7 +16,7 @@ internal AttributeDescriptions get_attribute_descriptions(void) {
                                                   .location = 0,
                                                   .format =
                                                       VK_FORMAT_R32G32_SFLOAT,
-                                                  .offset = sizeof(Vec3)},
+                                                  .offset = sizeof(vec3)},
               (VkVertexInputAttributeDescription){
                   .binding  = 0,
                   .location = 1,

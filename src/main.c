@@ -1,5 +1,6 @@
 #include "third_party/volk/volk.c"
 #include "third_party/volk/volk.h"
+#include "third_party/cglm/include/cglm/cglm.h"
 
 #include "utils/arena.h"
 #include "utils/os.h"

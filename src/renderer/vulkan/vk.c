@@ -219,8 +219,8 @@ query_swap_chain_support(VkPhysicalDevice device) {
   vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &scsd.format_count,
                                        NULL);
   if (scsd.format_count != 0) {
-    scsd.formats = arena_push_array(meng_vk_arena, VkSurfaceFormatKHR,
-                                    scsd.format_count);
+    scsd.formats =
+        arena_push_array(meng_vk_arena, VkSurfaceFormatKHR, scsd.format_count);
     vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &scsd.format_count,
                                          scsd.formats);
   }
@@ -823,6 +823,8 @@ inline internal void draw_frame(void) {
   vkResetCommandBuffer(commandBuffers[currentFrame], 0);
   record_command_buffer(commandBuffers[currentFrame], image_index);
 
+  update_uniform_buffer(currentFrame);
+
   VkPipelineStageFlags wait_stages[] = {
       VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
 
@@ -1043,4 +1045,29 @@ inline internal void create_descriptor_set(void) {
                                   &descriptorSetLayout) != VK_SUCCESS) {
     os_abort(1);
   }
+}
+
+inline internal void create_unform_buffers(void) {
+  VkDeviceSize buffer_size = sizeof(UniformBufferObject);
+
+  for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
+    create_buffer(buffer_size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+                  VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                      VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+                  &uniformBuffers[i], &uniformBuffersMemory[i]);
+    vkMapMemory(device, uniformBuffersMemory[i], 0, buffer_size, 0,
+                &uniformBuffersMapped[i]);
+  }
+}
+
+inline internal void update_uniform_buffer(u32 currentFrame) {
+  UniformBufferObject ubo = { 0 };
+
+  vec3 axis = {0.0f, 0.0f, 1.0f};
+  glm_mat4_identity(ubo.model);
+  float angle = time * glm_rad(90.0f);
+  glm_rotate(ubo.model, angle, axis);
+
+
+  memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
 }
