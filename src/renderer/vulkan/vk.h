@@ -70,7 +70,7 @@ global_variable Vertex vertices[4] = {
 global_variable u16 indices[6] = {0, 1, 2, 2, 3, 0};
 
 #define MAX_FRAMES_IN_FLIGHT 2
-global_variable Arena *__meng_vk_arena;
+global_variable Arena *meng_vk_arena;
 
 global_variable VkInstance instance;
 global_variable VkDebugUtilsMessengerEXT debugMessenger;
@@ -85,6 +85,7 @@ global_variable VkFormat swapChainImageFormat;
 global_variable VkExtent2D swapChainExtent;
 global_variable SwapChainImageViews swapChainImageViews;
 global_variable VkRenderPass renderPass;
+global_variable VkDescriptorSetLayout descriptorSetLayout;
 global_variable VkPipelineLayout pipelineLayout;
 global_variable VkPipeline graphicsPipeline;
 global_variable SwapChainFramebuffers swapChainFramebuffers;
@@ -134,6 +135,7 @@ inline internal u32 find_memory_type(u32 type_filter,
                                      VkMemoryPropertyFlags property_flags);
 inline internal void copy_buffer(VkBuffer src, VkBuffer dest,
                                  VkDeviceSize size);
+inline internal void create_descriptor_set(void);
 
 // loop functions
 inline internal void draw_frame(void);

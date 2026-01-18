@@ -10,7 +10,7 @@
 #include <vulkan/vulkan_core.h>
 
 internal void setup_renderer(void) {
-  __meng_vk_arena = arena_alloc();
+  meng_vk_arena = arena_alloc();
 
   if (volkInitialize() != VK_SUCCESS) {
     printf("could not init initialize volk");
@@ -54,7 +54,7 @@ internal void setup_renderer(void) {
 #endif
 
   const char **extensions =
-      arena_push_array(__meng_vk_arena, const char *, enabled_extension_count);
+      arena_push_array(meng_vk_arena, const char *, enabled_extension_count);
 
   memcpy(extensions, glfwExtensions, glfwExtensionCount * sizeof(char *));
 
@@ -120,6 +120,7 @@ internal void setup_renderer(void) {
   create_swapchain();
   create_image_views();
   create_render_pass();
+  create_descriptor_set();
   create_graphics_pipeline();
   create_framebuffers();
   create_command_pool();
@@ -199,7 +200,7 @@ internal inline void create_swapchain(void) {
 
   vkGetSwapchainImagesKHR(device, swapChain, &image_count, NULL);
   swapChainImages = (SwapChainImages){
-      .images = arena_push_array(__meng_vk_arena, VkImage, image_count),
+      .images = arena_push_array(meng_vk_arena, VkImage, image_count),
       .count  = image_count};
   vkGetSwapchainImagesKHR(device, swapChain, &image_count,
                           swapChainImages.images);
@@ -218,7 +219,7 @@ query_swap_chain_support(VkPhysicalDevice device) {
   vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &scsd.format_count,
                                        NULL);
   if (scsd.format_count != 0) {
-    scsd.formats = arena_push_array(__meng_vk_arena, VkSurfaceFormatKHR,
+    scsd.formats = arena_push_array(meng_vk_arena, VkSurfaceFormatKHR,
                                     scsd.format_count);
     vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface, &scsd.format_count,
                                          scsd.formats);
@@ -227,7 +228,7 @@ query_swap_chain_support(VkPhysicalDevice device) {
   vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface,
                                             &scsd.present_mode_count, NULL);
   if (scsd.present_mode_count != 0) {
-    scsd.present_modes = arena_push_array(__meng_vk_arena, VkPresentModeKHR,
+    scsd.present_modes = arena_push_array(meng_vk_arena, VkPresentModeKHR,
                                           scsd.present_mode_count);
     vkGetPhysicalDeviceSurfacePresentModesKHR(
         device, surface, &scsd.present_mode_count, scsd.present_modes);
@@ -257,6 +258,7 @@ internal void cleanup_renderer(void) {
   vkDestroySwapchainKHR(device, swapChain, NULL);
   vkDestroyBuffer(device, indexBuffer, NULL);
   vkFreeMemory(device, indexBufferMemory, NULL);
+  vkDestroyDescriptorSetLayout(device, descriptorSetLayout, NULL);
   vkDestroyBuffer(device, vertexBuffer, NULL);
   vkFreeMemory(device, vertexBufferMemory, NULL);
   if (enable_validation_layers) {
@@ -266,7 +268,7 @@ internal void cleanup_renderer(void) {
   vkDestroySurfaceKHR(instance, surface, NULL);
   vkDestroyInstance(instance, NULL);
 
-  arena_clear(__meng_vk_arena);
+  arena_clear(meng_vk_arena);
 }
 
 inline internal void pick_vulkan_device(void) {
@@ -441,7 +443,7 @@ debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
 
 inline internal void create_image_views(void) {
   swapChainImageViews.views =
-      arena_push_array(__meng_vk_arena, VkImageView, swapChainImages.count);
+      arena_push_array(meng_vk_arena, VkImageView, swapChainImages.count);
   swapChainImageViews.count = swapChainImages.count;
 
   for (u32 i = 0; i < swapChainImages.count; ++i) {
@@ -572,8 +574,8 @@ inline internal void create_graphics_pipeline(void) {
   // pipeline layout (uniforms)
   VkPipelineLayoutCreateInfo p_ci = {
       .sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-      .setLayoutCount         = 0,
-      .pSetLayouts            = NULL,
+      .setLayoutCount         = 1,
+      .pSetLayouts            = &descriptorSetLayout,
       .pushConstantRangeCount = 0,
       .pPushConstantRanges    = NULL};
 
@@ -672,7 +674,7 @@ inline internal void create_render_pass(void) {
 internal inline void create_framebuffers(void) {
   swapChainFramebuffers = (SwapChainFramebuffers){
       .count = swapChainImages.count,
-      .fbs   = arena_push_array(__meng_vk_arena, VkFramebuffer,
+      .fbs   = arena_push_array(meng_vk_arena, VkFramebuffer,
                                 swapChainImages.count)};
 
   for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
@@ -770,12 +772,12 @@ inline internal void create_sync_objects(void) {
 
   imageAvailableSemaphores =
       (Semaphores){.count      = MAX_FRAMES_IN_FLIGHT,
-                   .semaphores = arena_push_array(__meng_vk_arena, VkSemaphore,
+                   .semaphores = arena_push_array(meng_vk_arena, VkSemaphore,
                                                   MAX_FRAMES_IN_FLIGHT)};
 
   renderFinishedSemaphores =
       (Semaphores){.count      = swapChainImages.count,
-                   .semaphores = arena_push_array(__meng_vk_arena, VkSemaphore,
+                   .semaphores = arena_push_array(meng_vk_arena, VkSemaphore,
                                                   swapChainImages.count)};
 
   for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
@@ -949,7 +951,7 @@ inline internal void create_vertex_buffer(void) {
 }
 
 inline internal void create_index_buffer(void) {
-  VkDeviceSize buffer_size = sizeof(vertices);
+  VkDeviceSize buffer_size = sizeof(indices);
 
   VkBuffer staging_buffer;
   VkDeviceMemory staging_buffer_memory;
@@ -1023,4 +1025,22 @@ inline internal u32 find_memory_type(u32 type_filter,
   os_abort(1);
   // NOTE: SHOULD NOT GET HERE
   return -1;
+}
+
+inline internal void create_descriptor_set(void) {
+  VkDescriptorSetLayoutBinding slb = {.binding         = 0,
+                                      .descriptorCount = 1,
+                                      .descriptorType =
+                                          VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+                                      .stageFlags = VK_SHADER_STAGE_VERTEX_BIT};
+
+  VkDescriptorSetLayoutCreateInfo layoutInfo = {
+      .sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+      .bindingCount = 1,
+      .pBindings    = &slb};
+
+  if (vkCreateDescriptorSetLayout(device, &layoutInfo, NULL,
+                                  &descriptorSetLayout) != VK_SUCCESS) {
+    os_abort(1);
+  }
 }

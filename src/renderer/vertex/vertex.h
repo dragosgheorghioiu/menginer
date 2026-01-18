@@ -17,6 +17,18 @@ struct Vec3 {
   float z;
 };
 
+typedef struct Vec4 Vec4;
+struct Vec4 {
+  float x;
+  float y;
+  float z;
+  float t;
+};
+
+typedef Vec2 Mat2[2];
+typedef Vec3 Mat3[3];
+typedef Vec4 Mat4[4];
+
 typedef struct Vertex Vertex;
 struct Vertex {
   Vec3 color;
@@ -27,6 +39,13 @@ typedef struct AttributeDescriptions AttributeDescriptions;
 struct AttributeDescriptions {
   VkVertexInputAttributeDescription viad[2];
   u64 count;
+};
+
+typedef struct UniformBufferObject UniformBufferObject;
+struct UniformBufferObject {
+  Mat4 model;
+  Mat4 view;
+  Mat4 proj;
 };
 
 internal VkVertexInputBindingDescription get_binding_description(void);
