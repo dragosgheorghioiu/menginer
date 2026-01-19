@@ -21,11 +21,16 @@ internal void os_memset_zero(void *ptr, u64 size);
 internal void os_abort(i32 exit_code);
 
 // os info
-internal void os_get_info(void);
+internal void os_init(void);
 internal u64 os_get_page_size(void);
+
+//time
+global_variable u64 precision_timer = 0;
+internal u64 os_now_microseconds(void);
 
 // benchmarks
 internal u64 get_cpu_tick_count(void);
+
 
 
 #endif // OS_H_

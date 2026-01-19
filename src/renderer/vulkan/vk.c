@@ -120,12 +120,15 @@ internal void setup_renderer(void) {
   create_swapchain();
   create_image_views();
   create_render_pass();
-  create_descriptor_set();
+  create_layout_binding();
   create_graphics_pipeline();
   create_framebuffers();
   create_command_pool();
   create_vertex_buffer();
   create_index_buffer();
+  create_descriptor_pools();
+  create_uniform_buffers();
+  create_descriptor_sets();
   create_command_buffers();
   create_sync_objects();
 }
@@ -258,9 +261,14 @@ internal void cleanup_renderer(void) {
   vkDestroySwapchainKHR(device, swapChain, NULL);
   vkDestroyBuffer(device, indexBuffer, NULL);
   vkFreeMemory(device, indexBufferMemory, NULL);
-  vkDestroyDescriptorSetLayout(device, descriptorSetLayout, NULL);
   vkDestroyBuffer(device, vertexBuffer, NULL);
   vkFreeMemory(device, vertexBufferMemory, NULL);
+  for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
+    vkDestroyBuffer(device, uniformBuffers[i], NULL);
+    vkFreeMemory(device, uniformBuffersMemory[i], NULL);
+  }
+  vkDestroyDescriptorSetLayout(device, descriptorSetLayout, NULL);
+  vkDestroyDescriptorPool(device, descriptorPool, NULL);
   if (enable_validation_layers) {
     vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, NULL);
   }
@@ -542,7 +550,7 @@ inline internal void create_graphics_pipeline(void) {
       .polygonMode             = VK_POLYGON_MODE_FILL,
       .lineWidth               = 1.0f,
       .cullMode                = VK_CULL_MODE_BACK_BIT,
-      .frontFace               = VK_FRONT_FACE_CLOCKWISE,
+      .frontFace               = VK_FRONT_FACE_COUNTER_CLOCKWISE
   };
 
   // multisampling
@@ -728,7 +736,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
   }
 
   VkClearValue cl_color       = {.color = {0.0f, 0.0f, 0.0f, 0.0f}};
-  VkRenderPassBeginInfo rp_ci = {
+  VkRenderPassBeginInfo rp_bi = {
       .sType           = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
       .renderPass      = renderPass,
       .framebuffer     = swapChainFramebuffers.fbs[image_index],
@@ -736,7 +744,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
       .clearValueCount = 1,
       .pClearValues    = &cl_color};
 
-  vkCmdBeginRenderPass(command_buffer, &rp_ci, VK_SUBPASS_CONTENTS_INLINE);
+  vkCmdBeginRenderPass(command_buffer, &rp_bi, VK_SUBPASS_CONTENTS_INLINE);
   vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                     graphicsPipeline);
 
@@ -756,6 +764,9 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
   vkCmdBindVertexBuffers(command_buffer, 0, 1, vertexBuffers, offsets);
   vkCmdBindIndexBuffer(command_buffer, indexBuffer, 0, VK_INDEX_TYPE_UINT16);
 
+  vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                          pipelineLayout, 0, 1, &descriptorSets[currentFrame],
+                          0, NULL);
   vkCmdDrawIndexed(command_buffer, 6, 1, 0, 0, 0);
 
   vkCmdEndRenderPass(command_buffer);
@@ -804,7 +815,6 @@ inline internal void draw_frame(void) {
   vkWaitForFences(device, 1, &inFlightFences[currentFrame], 1, UINT64_MAX);
 
   u32 image_index = 0;
-
   VkResult acquire_result =
       vkAcquireNextImageKHR(device, swapChain, UINT64_MAX,
                             imageAvailableSemaphores.semaphores[currentFrame],
@@ -1029,7 +1039,7 @@ inline internal u32 find_memory_type(u32 type_filter,
   return -1;
 }
 
-inline internal void create_descriptor_set(void) {
+inline internal void create_layout_binding(void) {
   VkDescriptorSetLayoutBinding slb = {.binding         = 0,
                                       .descriptorCount = 1,
                                       .descriptorType =
@@ -1047,7 +1057,7 @@ inline internal void create_descriptor_set(void) {
   }
 }
 
-inline internal void create_unform_buffers(void) {
+inline internal void create_uniform_buffers(void) {
   VkDeviceSize buffer_size = sizeof(UniformBufferObject);
 
   for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
@@ -1061,13 +1071,81 @@ inline internal void create_unform_buffers(void) {
 }
 
 inline internal void update_uniform_buffer(u32 currentFrame) {
-  UniformBufferObject ubo = { 0 };
+  UniformBufferObject ubo = {0};
 
   vec3 axis = {0.0f, 0.0f, 1.0f};
   glm_mat4_identity(ubo.model);
-  float angle = time * glm_rad(90.0f);
+  glm_mat4_identity(ubo.view);
+  glm_mat4_identity(ubo.proj);
+  u64 elapsed_us    = os_now_microseconds() - precision_timer;
+  float elapsed_sec = (float)elapsed_us / 1000000.0f;
+  float angle       = elapsed_sec * glm_rad(90.0f);
   glm_rotate(ubo.model, angle, axis);
 
+  vec3 eye    = {2.0f, 2.0f, 2.0f};
+  vec3 center = {0.0f, 0.0f, 0.0f};
+  vec3 up     = {0.0f, 0.0f, 1.0f};
+  glm_lookat(eye, center, up, ubo.view);
+
+  glm_perspective(glm_rad(45.0f),
+                  swapChainExtent.width / (float)swapChainExtent.height, 0.1f,
+                  10.0f, ubo.proj);
+  ubo.proj[1][1] *= -1;
 
   memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
+}
+
+inline internal void create_descriptor_pools(void) {
+  VkDescriptorPoolSize pool_size = {
+      .type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+      .descriptorCount = (u32)MAX_FRAMES_IN_FLIGHT,
+  };
+
+  VkDescriptorPoolCreateInfo pool_ci = {
+      .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+      .poolSizeCount = 1,
+      .pPoolSizes    = &pool_size,
+      .maxSets       = MAX_FRAMES_IN_FLIGHT,
+  };
+
+  if (vkCreateDescriptorPool(device, &pool_ci, NULL, &descriptorPool) !=
+      VK_SUCCESS) {
+    os_abort(1);
+  }
+}
+
+inline internal void create_descriptor_sets(void) {
+  VkDescriptorSetLayout layouts[MAX_FRAMES_IN_FLIGHT] = {0};
+  for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
+    layouts[i] = descriptorSetLayout;
+  }
+
+  VkDescriptorSetAllocateInfo allocInfo = {
+      .sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+      .descriptorPool     = descriptorPool,
+      .descriptorSetCount = MAX_FRAMES_IN_FLIGHT,
+      .pSetLayouts        = layouts,
+  };
+
+  if (vkAllocateDescriptorSets(device, &allocInfo, descriptorSets) !=
+      VK_SUCCESS) {
+    os_abort(1);
+  }
+
+  for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
+    VkDescriptorBufferInfo d_bi = {.buffer = uniformBuffers[i],
+                                   .offset = 0,
+                                   .range  = sizeof(UniformBufferObject)};
+
+    VkWriteDescriptorSet descriptorWrite = {
+        .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+        .dstSet          = descriptorSets[i],
+        .dstBinding      = 0,
+        .dstArrayElement = 0,
+        .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+        .descriptorCount = 1,
+        .pBufferInfo     = &d_bi};
+
+    vkUpdateDescriptorSets(device, 1, &descriptorWrite, 0, NULL);
+  }
 }

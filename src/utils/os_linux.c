@@ -4,8 +4,10 @@
 #include <sys/mman.h>
 #include <unistd.h>
 #include <x86intrin.h>
+#include <time.h>
 
 #include "os.h"
+#include "platform.h"
 
 internal void *os_memory_reserve(u64 size) {
   void *mem = mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
@@ -40,9 +42,24 @@ internal u64 os_get_page_size() {
   return (u64)size;
 }
 
-internal void os_get_info() { os_info.page_size = os_get_page_size(); }
+internal void os_init(void) { 
+  os_info.page_size = os_get_page_size(); 
+
+  // setup precision time in microseconds
+  precision_timer = os_now_microseconds();
+}
+
+// time
+internal u64 os_now_microseconds(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+
+    return (u64)ts.tv_sec * 1000000LL +
+           (u64)ts.tv_nsec / 1000LL;
+}
 
 // benchmarks
-internal u64 get_cpu_tick_count() {
+internal u64 get_cpu_tick_count(void) {
   return __rdtsc(); 
 }
+

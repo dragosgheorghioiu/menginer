@@ -47,7 +47,7 @@ internal u64 os_get_page_size() {
   return (u64)si.dwPageSize;
 }
 
-internal void os_get_info() { 
+internal void os_init() { 
   os_info.page_size = os_get_page_size(); 
 }
 

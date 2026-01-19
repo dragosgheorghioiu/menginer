@@ -18,10 +18,12 @@
 #include "window/glfw.c"
 #include "shader_manager/shader_manager.c"
 #include "renderer/vertex/vertex.c"
+#include <stdio.h>
+#include <unistd.h>
 
 
 int main(void) {
-  os_get_info();
+  os_init();
 
   setup_window();
   setup_global_shader_compiler();

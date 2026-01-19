@@ -45,7 +45,7 @@ internal u64 os_get_page_size(void) {
     return (u64)size;
 }
 
-internal void os_get_info(void) {
+internal void os_init(void) {
     os_info.page_size = os_get_page_size();
 }
 

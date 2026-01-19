@@ -101,6 +101,10 @@ global_variable VkBuffer uniformBuffers[MAX_FRAMES_IN_FLIGHT];
 global_variable VkDeviceMemory uniformBuffersMemory[MAX_FRAMES_IN_FLIGHT];
 global_variable void *uniformBuffersMapped[MAX_FRAMES_IN_FLIGHT];
 
+// descriptors
+global_variable VkDescriptorPool descriptorPool;
+global_variable VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT];
+
 // sync objects
 global_variable Semaphores imageAvailableSemaphores;
 global_variable Semaphores renderFinishedSemaphores;
@@ -132,7 +136,7 @@ internal VkShaderModule create_shader_module(char *shader_path,
 inline internal void create_sync_objects(void);
 inline internal void create_vertex_buffer(void);
 inline internal void create_index_buffer(void);
-inline internal void create_unform_buffers(void);
+inline internal void create_uniform_buffers(void);
 inline internal void create_buffer(VkDeviceSize size, VkBufferUsageFlags usage,
                                    VkMemoryPropertyFlags properties,
                                    VkBuffer *buffer,
@@ -143,7 +147,9 @@ inline internal u32 find_memory_type(u32 type_filter,
                                      VkMemoryPropertyFlags property_flags);
 inline internal void copy_buffer(VkBuffer src, VkBuffer dest,
                                  VkDeviceSize size);
-inline internal void create_descriptor_set(void);
+inline internal void create_layout_binding(void);
+inline internal void create_descriptor_pools(void);
+inline internal void create_descriptor_sets(void);
 inline internal void update_uniform_buffer(u32 currentFrame);
 
 // loop functions
