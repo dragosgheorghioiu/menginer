@@ -1,6 +1,13 @@
+#define STB_IMAGE_IMPLEMENTATION
+#include "third_party/stb/stb_image.h"
+#undef STB_IMAGE_IMPLEMENTATION
+
 #include "third_party/volk/volk.c"
 #include "third_party/volk/volk.h"
+
 #include "third_party/cglm/include/cglm/cglm.h"
+
+
 
 #include "utils/arena.h"
 #include "utils/os.h"
@@ -10,6 +17,7 @@
 #include "window/glfw.h"
 #include "shader_manager/shader_manager.h"
 #include "renderer/vertex/vertex.h"
+
 
 #include "utils/arena.c"
 #include "utils/os.c"

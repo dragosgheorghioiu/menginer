@@ -8,3 +8,4 @@ massif*
 .vimrc
 .nvim.lua
 .zed/
+.DS_Store

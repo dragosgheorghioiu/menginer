@@ -59,15 +59,24 @@ struct Semaphores {
 };
 
 global_variable Vertex vertices[4] = {
-    {.color = {1.0f, 0.0f, 0.0f}, .pos = {-0.5f, -0.5f}},
-    {.color = {0.0f, 1.0f, 0.0f}, .pos = {0.5f, -0.5f}},
-    {.color = {0.0f, 0.0f, 1.0f}, .pos = {0.5f, 0.5f}},
-    {.color = {0.0f, 1.0f, 0.0f}, .pos = {-0.5f, 0.5f}},
+    {.color     = {1.0f, 0.0f, 0.0f},
+     .pos       = {-0.5f, -0.5f},
+     .tex_coord = {1.0f, 0.0f}},
+    {.color     = {0.0f, 1.0f, 0.0f},
+     .pos       = {0.5f, -0.5f},
+     .tex_coord = {0.0f, 0.0f}},
+    {.color     = {0.0f, 0.0f, 1.0f},
+     .pos       = {0.5f, 0.5f},
+     .tex_coord = {0.0f, 1.0f}},
+    {.color     = {0.0f, 1.0f, 0.0f},
+     .pos       = {-0.5f, 0.5f},
+     .tex_coord = {1.0f, 1.0f}},
 };
 
 global_variable u16 indices[6] = {0, 1, 2, 2, 3, 0};
 
 #define MAX_FRAMES_IN_FLIGHT 2
+#define MAX_DEVICE_EXTENSION_COUNT 2
 global_variable Arena *meng_vk_arena;
 
 global_variable VkInstance instance;
@@ -110,6 +119,12 @@ global_variable Semaphores imageAvailableSemaphores;
 global_variable Semaphores renderFinishedSemaphores;
 global_variable VkFence inFlightFences[MAX_FRAMES_IN_FLIGHT];
 
+// texture
+global_variable VkImage textureImage;
+global_variable VkDeviceMemory textureImageMemory;
+global_variable VkImageView textureImageView;
+global_variable VkSampler textureSampler;
+
 global_variable u32 currentFrame;
 global_variable b32 framebufferResized;
 
@@ -137,7 +152,7 @@ inline internal void create_sync_objects(void);
 inline internal void create_vertex_buffer(void);
 inline internal void create_index_buffer(void);
 inline internal void create_uniform_buffers(void);
-inline internal void create_buffer(VkDeviceSize size, VkBufferUsageFlags usage,
+inline internal void create_buffer(u64 size, VkBufferUsageFlags usage,
                                    VkMemoryPropertyFlags properties,
                                    VkBuffer *buffer,
                                    VkDeviceMemory *bufferMemory);
@@ -145,12 +160,25 @@ inline internal void recreate_swapchain(void);
 inline internal void cleanup_swapchain(void);
 inline internal u32 find_memory_type(u32 type_filter,
                                      VkMemoryPropertyFlags property_flags);
-inline internal void copy_buffer(VkBuffer src, VkBuffer dest,
-                                 VkDeviceSize size);
+inline internal void copy_buffer(VkBuffer src, VkBuffer dest, u64 size);
+inline internal void copy_buffer_image(VkCommandBuffer *command_buffer,
+                                       VkBuffer src, VkImage dest, u32 width,
+                                       u32 height);
+inline internal void transition_image_layout(VkCommandBuffer *command_buffer,
+                                             VkImage img, VkFormat format,
+                                             VkImageLayout old_layout,
+                                             VkImageLayout layout);
 inline internal void create_layout_binding(void);
 inline internal void create_descriptor_pools(void);
 inline internal void create_descriptor_sets(void);
 inline internal void update_uniform_buffer(u32 currentFrame);
+inline internal void create_texture_image(void);
+inline internal void create_texture_image_view(void);
+inline internal void create_texture_image_sampler(void);
+inline internal void create_image(u32 width, u32 height, VkFormat format,
+                                  VkImageTiling tiling, VkImageUsageFlags usage,
+                                  VkMemoryPropertyFlags properties,
+                                  VkImage *img, VkDeviceMemory *img_mem);
 
 // loop functions
 inline internal void draw_frame(void);

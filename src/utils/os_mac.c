@@ -49,6 +49,16 @@ internal void os_init(void) {
     os_info.page_size = os_get_page_size();
 }
 
+// time
+internal u64 os_now_microseconds(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+
+    return (u64)ts.tv_sec * 1000000LL +
+           (u64)ts.tv_nsec / 1000LL;
+}
+
+
 // Benchmarks
 internal u64 get_cpu_tick_count(void) {
     struct timespec time;

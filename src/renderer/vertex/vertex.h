@@ -10,11 +10,12 @@ typedef struct Vertex Vertex;
 struct Vertex {
   vec3 color;
   vec2 pos;
+  vec2 tex_coord;
 };
 
 typedef struct AttributeDescriptions AttributeDescriptions;
 struct AttributeDescriptions {
-  VkVertexInputAttributeDescription viad[2];
+  VkVertexInputAttributeDescription viad[3];
   u64 count;
 };
 

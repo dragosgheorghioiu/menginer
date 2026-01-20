@@ -9,7 +9,7 @@ internal VkVertexInputBindingDescription get_binding_description(void) {
 
 internal AttributeDescriptions get_attribute_descriptions(void) {
   return (AttributeDescriptions){
-      .count = 2,
+      .count = 3,
       .viad =
           {
               (VkVertexInputAttributeDescription){.binding  = 0,
@@ -22,6 +22,11 @@ internal AttributeDescriptions get_attribute_descriptions(void) {
                   .location = 1,
                   .format   = VK_FORMAT_R32G32B32_SFLOAT,
                   .offset   = 0},
+              (VkVertexInputAttributeDescription){
+                  .binding  = 0,
+                  .location = 2,
+                  .format   = VK_FORMAT_R32G32_SFLOAT,
+                  .offset   = sizeof(vec3) + sizeof(vec2)},
           },
   };
 }
