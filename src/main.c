@@ -6,6 +6,7 @@
 #include "third_party/volk/volk.h"
 
 #include "third_party/cglm/include/cglm/cglm.h"
+#define CGLM_FORCE_DEPTH_ZERO_TO_ONE
 
 
 

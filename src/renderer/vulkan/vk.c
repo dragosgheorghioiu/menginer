@@ -783,7 +783,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
   vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                           pipelineLayout, 0, 1, &descriptorSets[currentFrame],
                           0, NULL);
-  vkCmdDrawIndexed(command_buffer, 6, 1, 0, 0, 0);
+  vkCmdDrawIndexed(command_buffer, INDICES_NUMBER, 1, 0, 0, 0);
 
   vkCmdEndRenderPass(command_buffer);
   if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS) {

@@ -9,7 +9,7 @@
 typedef struct Vertex Vertex;
 struct Vertex {
   vec3 color;
-  vec2 pos;
+  vec3 pos;
   vec2 tex_coord;
 };
 

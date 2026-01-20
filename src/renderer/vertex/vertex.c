@@ -15,7 +15,7 @@ internal AttributeDescriptions get_attribute_descriptions(void) {
               (VkVertexInputAttributeDescription){.binding  = 0,
                                                   .location = 0,
                                                   .format =
-                                                      VK_FORMAT_R32G32_SFLOAT,
+                                                      VK_FORMAT_R32G32B32_SFLOAT,
                                                   .offset = sizeof(vec3)},
               (VkVertexInputAttributeDescription){
                   .binding  = 0,
@@ -26,7 +26,7 @@ internal AttributeDescriptions get_attribute_descriptions(void) {
                   .binding  = 0,
                   .location = 2,
                   .format   = VK_FORMAT_R32G32_SFLOAT,
-                  .offset   = sizeof(vec3) + sizeof(vec2)},
+                  .offset   = 2 * sizeof(vec3)},
           },
   };
 }

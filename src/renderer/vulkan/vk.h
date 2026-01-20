@@ -58,22 +58,43 @@ struct Semaphores {
   u64 count;
 };
 
-global_variable Vertex vertices[4] = {
+global_variable Vertex vertices[8] = {
+    // first square
     {.color     = {1.0f, 0.0f, 0.0f},
-     .pos       = {-0.5f, -0.5f},
+     .pos       = {-0.5f, -0.5f, 0.0f},
      .tex_coord = {1.0f, 0.0f}},
     {.color     = {0.0f, 1.0f, 0.0f},
-     .pos       = {0.5f, -0.5f},
+     .pos       = {0.5f, -0.5f, 0.0f},
      .tex_coord = {0.0f, 0.0f}},
     {.color     = {0.0f, 0.0f, 1.0f},
-     .pos       = {0.5f, 0.5f},
+     .pos       = {0.5f, 0.5f, 0.0f},
      .tex_coord = {0.0f, 1.0f}},
     {.color     = {0.0f, 1.0f, 0.0f},
-     .pos       = {-0.5f, 0.5f},
+     .pos       = {-0.5f, 0.5f, 0.0f},
+     .tex_coord = {1.0f, 1.0f}},
+
+    // second square
+    {.color     = {1.0f, 0.0f, 0.0f},
+     .pos       = {-0.5f, -0.5f, -0.5f},
+     .tex_coord = {1.0f, 0.0f}},
+    {.color     = {0.0f, 1.0f, 0.0f},
+     .pos       = {0.5f, -0.5f, -0.5f},
+     .tex_coord = {0.0f, 0.0f}},
+    {.color     = {0.0f, 0.0f, 1.0f},
+     .pos       = {0.5f, 0.5f, -0.5f},
+     .tex_coord = {0.0f, 1.0f}},
+    {.color     = {0.0f, 1.0f, 0.0f},
+     .pos       = {-0.5f, 0.5f, -0.5f},
      .tex_coord = {1.0f, 1.0f}},
 };
 
-global_variable u16 indices[6] = {0, 1, 2, 2, 3, 0};
+#define INDICES_NUMBER 12
+global_variable u16 indices[INDICES_NUMBER] = {
+  // first square
+  0, 1, 2, 2, 3, 0,
+  // second square
+  4, 5, 6, 6, 7, 4,
+};
 
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
