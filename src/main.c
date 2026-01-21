@@ -9,7 +9,6 @@
 #define CGLM_FORCE_DEPTH_ZERO_TO_ONE
 
 
-
 #include "utils/arena.h"
 #include "utils/os.h"
 #include "utils/platform.h"

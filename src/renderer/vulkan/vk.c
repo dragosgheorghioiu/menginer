@@ -126,17 +126,20 @@ internal void setup_renderer(void) {
   create_render_pass();
   create_layout_binding();
   create_graphics_pipeline();
-  create_framebuffers();
   create_command_pool();
+  create_command_buffers();
+  create_depth_resources();
+  create_framebuffers();
   create_vertex_buffer();
   create_index_buffer();
   create_descriptor_pools();
   create_uniform_buffers();
   create_texture_image();
-  create_texture_image_view();
+  // NOTE: clean this up
+  textureImageView = create_image_view(&textureImage, VK_FORMAT_R8G8B8A8_SRGB,
+                                       VK_IMAGE_ASPECT_COLOR_BIT);
   create_texture_image_sampler();
   create_descriptor_sets();
-  create_command_buffers();
   create_sync_objects();
 }
 
@@ -269,6 +272,9 @@ internal void cleanup_renderer(void) {
   vkDestroyImage(device, textureImage, NULL);
   vkFreeMemory(device, textureImageMemory, NULL);
   vkDestroyImageView(device, textureImageView, NULL);
+  vkDestroyImage(device, depthImage, NULL);
+  vkFreeMemory(device, depthImageMemory, NULL);
+  vkDestroyImageView(device, depthImageView, NULL);
   vkDestroySampler(device, textureSampler, NULL);
   vkDestroyBuffer(device, indexBuffer, NULL);
   vkFreeMemory(device, indexBufferMemory, NULL);
@@ -608,6 +614,15 @@ inline internal void create_graphics_pipeline(void) {
     os_abort(1);
   }
 
+  // depth
+  VkPipelineDepthStencilStateCreateInfo depth_stencil_state = {
+      .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+      .depthTestEnable       = VK_TRUE,
+      .depthWriteEnable      = VK_TRUE,
+      .depthCompareOp        = VK_COMPARE_OP_LESS,
+      .depthBoundsTestEnable = VK_FALSE,
+      .stencilTestEnable     = VK_FALSE};
+
   // graphics pipeline
   VkGraphicsPipelineCreateInfo gp_ci = {
       .sType               = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
@@ -623,6 +638,7 @@ inline internal void create_graphics_pipeline(void) {
       .layout              = pipelineLayout,
       .renderPass          = renderPass,
       .subpass             = 0,
+      .pDepthStencilState  = &depth_stencil_state,
   };
 
   if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &gp_ci, NULL,
@@ -655,15 +671,17 @@ internal VkShaderModule create_shader_module(char *shader_path,
 
 inline internal void create_render_pass(void) {
   VkSubpassDependency dependency = {
-      .srcSubpass    = VK_SUBPASS_EXTERNAL,
-      .dstSubpass    = 0,
-      .srcStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      .srcAccessMask = 0,
-      .dstStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-      .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-  };
+      .srcSubpass   = VK_SUBPASS_EXTERNAL,
+      .dstSubpass   = 0,
+      .srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+                      VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+      .srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+      .dstStageMask  = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+                      VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,
+      .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                       VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT};
 
-  VkAttachmentDescription ad = {
+  VkAttachmentDescription color_ad = {
       .format         = swapChainImageFormat,
       .samples        = VK_SAMPLE_COUNT_1_BIT,
       .loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR,
@@ -673,18 +691,34 @@ inline internal void create_render_pass(void) {
       .initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED,
       .finalLayout    = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR};
 
-  VkAttachmentReference ar = {
+  VkAttachmentDescription depth_ad = {
+      .format         = VK_FORMAT_D32_SFLOAT,
+      .samples        = VK_SAMPLE_COUNT_1_BIT,
+      .loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR,
+      .storeOp        = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+      .stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+      .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+      .initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED,
+      .finalLayout    = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
+
+  VkAttachmentReference color_ar = {
       .attachment = 0, .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL};
+  VkAttachmentReference depth_ar = {
+      .attachment = 1,
+      .layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
 
   VkSubpassDescription sd = {.pipelineBindPoint =
                                  VK_PIPELINE_BIND_POINT_GRAPHICS,
-                             .colorAttachmentCount = 1,
-                             .pColorAttachments    = &ar};
+                             .colorAttachmentCount    = 1,
+                             .pColorAttachments       = &color_ar,
+                             .pDepthStencilAttachment = &depth_ar};
+
+  VkAttachmentDescription attachments[2] = {color_ad, depth_ad};
 
   VkRenderPassCreateInfo rp_ci = {.sType =
                                       VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
-                                  .attachmentCount = 1,
-                                  .pAttachments    = &ad,
+                                  .attachmentCount = 2,
+                                  .pAttachments    = attachments,
                                   .subpassCount    = 1,
                                   .pSubpasses      = &sd,
                                   .dependencyCount = 1,
@@ -702,11 +736,12 @@ internal inline void create_framebuffers(void) {
                                 swapChainImages.count)};
 
   for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
+    VkImageView attachments[2] = {swapChainImageViews.views[i], depthImageView};
     VkFramebufferCreateInfo fb_ci = {
         .sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
         .renderPass      = renderPass,
-        .attachmentCount = 1,
-        .pAttachments    = &swapChainImageViews.views[i],
+        .attachmentCount = 2,
+        .pAttachments    = attachments,
         .width           = swapChainExtent.width,
         .height          = swapChainExtent.height,
         .layers          = 1};
@@ -751,14 +786,15 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
     os_abort(1);
   }
 
-  VkClearValue cl_color       = {.color = {0.0f, 0.0f, 0.0f, 0.0f}};
+  VkClearValue cl_values[2]   = {{.color = {0.0f, 0.0f, 0.0f, 0.0f}},
+                                 {.depthStencil = {1.0f, 0.0f}}};
   VkRenderPassBeginInfo rp_bi = {
       .sType           = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
       .renderPass      = renderPass,
       .framebuffer     = swapChainFramebuffers.fbs[image_index],
       .renderArea      = {.offset = {0, 0}, .extent = swapChainExtent},
-      .clearValueCount = 1,
-      .pClearValues    = &cl_color};
+      .clearValueCount = 2,
+      .pClearValues    = cl_values};
 
   vkCmdBeginRenderPass(command_buffer, &rp_bi, VK_SUBPASS_CONTENTS_INLINE);
   vkCmdBindPipeline(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -906,10 +942,14 @@ inline internal void recreate_swapchain(void) {
 
   create_swapchain();
   create_image_views();
+  create_depth_resources();
   create_framebuffers();
 }
 
 inline internal void cleanup_swapchain(void) {
+  vkDestroyImage(device, depthImage, NULL);
+  vkFreeMemory(device, depthImageMemory, NULL);
+  vkDestroyImageView(device, depthImageView, NULL);
   for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
     vkDestroyFramebuffer(device, swapChainFramebuffers.fbs[i], NULL);
   }
@@ -1174,7 +1214,6 @@ inline internal void create_descriptor_sets(void) {
         .sampler     = textureSampler,
         .imageView   = textureImageView};
 
-
     VkWriteDescriptorSet descriptorWrites[2] = {
         {.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
          .dstSet          = descriptorSets[i],
@@ -1317,11 +1356,15 @@ inline internal void transition_image_layout(VkCommandBuffer *command_buffer,
       .image               = img,
       .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
       .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-      .subresourceRange    = {.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT,
-                              .baseArrayLayer = 0,
-                              .baseMipLevel   = 0,
-                              .levelCount     = 1,
-                              .layerCount     = 1},
+      .subresourceRange =
+          {.aspectMask =
+               layout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+                   ? VK_IMAGE_ASPECT_DEPTH_BIT
+                   : VK_IMAGE_ASPECT_COLOR_BIT,
+           .baseArrayLayer = 0,
+           .baseMipLevel   = 0,
+           .levelCount     = 1,
+           .layerCount     = 1},
   };
 
   VkPipelineStageFlags sourceStage;
@@ -1341,6 +1384,14 @@ inline internal void transition_image_layout(VkCommandBuffer *command_buffer,
 
     sourceStage      = VK_PIPELINE_STAGE_TRANSFER_BIT;
     destinationStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+  } else if (old_layout == VK_IMAGE_LAYOUT_UNDEFINED &&
+             layout == VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL) {
+    barrier.srcAccessMask = 0;
+    barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                            VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+
+    sourceStage      = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+    destinationStage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
   } else {
     os_abort(1);
   }
@@ -1368,27 +1419,30 @@ inline internal void copy_buffer_image(VkCommandBuffer *command_buffer,
                          &buffer_image_copy);
 }
 
-inline internal void create_texture_image_view(void) {
+inline internal VkImageView create_image_view(VkImage *image, VkFormat format,
+                                              VkImageAspectFlags flags) {
+  VkImageView img_view              = {0};
   VkImageViewCreateInfo create_info = {
       .sType            = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-      .image            = textureImage,
+      .image            = *image,
       .viewType         = VK_IMAGE_VIEW_TYPE_2D,
-      .format           = VK_FORMAT_R8G8B8A8_SRGB,
+      .format           = format,
       .components       = {.r = VK_COMPONENT_SWIZZLE_IDENTITY,
                            .g = VK_COMPONENT_SWIZZLE_IDENTITY,
                            .b = VK_COMPONENT_SWIZZLE_IDENTITY,
                            .a = VK_COMPONENT_SWIZZLE_IDENTITY},
-      .subresourceRange = {.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT,
+      .subresourceRange = {.aspectMask     = flags,
                            .baseMipLevel   = 0,
                            .levelCount     = 1,
                            .baseArrayLayer = 0,
                            .layerCount     = 1},
   };
 
-  if (vkCreateImageView(device, &create_info, NULL, &textureImageView) !=
-      VK_SUCCESS) {
+  if (vkCreateImageView(device, &create_info, NULL, &img_view) != VK_SUCCESS) {
     os_abort(1);
   }
+
+  return img_view;
 }
 
 inline internal void create_texture_image_sampler(void) {
@@ -1417,4 +1471,46 @@ inline internal void create_texture_image_sampler(void) {
       VK_SUCCESS) {
     os_abort(1);
   }
+}
+
+inline internal void create_depth_resources(void) {
+  create_image(
+      swapChainExtent.width, swapChainExtent.height, VK_FORMAT_D32_SFLOAT,
+      VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &depthImage, &depthImageMemory);
+  depthImageView = create_image_view(&depthImage, VK_FORMAT_D32_SFLOAT,
+                                     VK_IMAGE_ASPECT_DEPTH_BIT);
+
+  VkCommandBufferAllocateInfo cb_ai = {
+      .sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+      .commandBufferCount = 1,
+      .level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+      .commandPool        = commandPool};
+
+  VkCommandBuffer cb = 0;
+  vkAllocateCommandBuffers(device, &cb_ai, &cb);
+
+  VkCommandBufferBeginInfo cb_bi = {
+      .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+      .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+
+  vkBeginCommandBuffer(cb, &cb_bi);
+
+  // ===========================================================================================
+
+  transition_image_layout(&cb, depthImage, VK_FORMAT_D32_SFLOAT,
+                          VK_IMAGE_LAYOUT_UNDEFINED,
+                          VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
+
+  // ===========================================================================================
+
+  vkEndCommandBuffer(cb);
+
+  VkSubmitInfo si = {.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+                     .commandBufferCount = 1,
+                     .pCommandBuffers    = &cb};
+  vkQueueSubmit(graphicsQueue, 1, &si, VK_NULL_HANDLE);
+  vkQueueWaitIdle(graphicsQueue);
+
+  vkFreeCommandBuffers(device, commandPool, 1, &cb);
 }

@@ -90,10 +90,20 @@ global_variable Vertex vertices[8] = {
 
 #define INDICES_NUMBER 12
 global_variable u16 indices[INDICES_NUMBER] = {
-  // first square
-  0, 1, 2, 2, 3, 0,
-  // second square
-  4, 5, 6, 6, 7, 4,
+    // first square
+    0,
+    1,
+    2,
+    2,
+    3,
+    0,
+    // second square
+    4,
+    5,
+    6,
+    6,
+    7,
+    4,
 };
 
 #define MAX_FRAMES_IN_FLIGHT 2
@@ -146,6 +156,11 @@ global_variable VkDeviceMemory textureImageMemory;
 global_variable VkImageView textureImageView;
 global_variable VkSampler textureSampler;
 
+// depth buffer
+global_variable VkImage depthImage;
+global_variable VkDeviceMemory depthImageMemory;
+global_variable VkImageView depthImageView;
+
 global_variable u32 currentFrame;
 global_variable b32 framebufferResized;
 
@@ -194,12 +209,15 @@ inline internal void create_descriptor_pools(void);
 inline internal void create_descriptor_sets(void);
 inline internal void update_uniform_buffer(u32 currentFrame);
 inline internal void create_texture_image(void);
-inline internal void create_texture_image_view(void);
+inline internal VkImageView create_image_view(VkImage *image, VkFormat format,
+                                       VkImageAspectFlags flags);
 inline internal void create_texture_image_sampler(void);
+inline internal void create_depth_resources(void);
 inline internal void create_image(u32 width, u32 height, VkFormat format,
                                   VkImageTiling tiling, VkImageUsageFlags usage,
                                   VkMemoryPropertyFlags properties,
                                   VkImage *img, VkDeviceMemory *img_mem);
+inline internal VkFormat find_supported_format(void);
 
 // loop functions
 inline internal void draw_frame(void);
