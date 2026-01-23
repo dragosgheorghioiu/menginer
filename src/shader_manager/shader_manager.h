@@ -6,7 +6,7 @@
 
 global_variable shaderc_compiler_t global_compiler = { 0 };
 
-internal shaderc_compilation_result_t compile_shader(char* shader_path,
+internal shaderc_compilation_result_t compile_shader(u8* shader_path,
                                                      shaderc_shader_kind shader_kind);
 internal void setup_global_shader_compiler(void);
 internal void cleanup_global_shader_compiler(void);

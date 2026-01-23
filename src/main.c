@@ -1,3 +1,4 @@
+#include "utils/os.c"
 #define STB_IMAGE_IMPLEMENTATION
 #include "third_party/stb/stb_image.h"
 #undef STB_IMAGE_IMPLEMENTATION
@@ -7,6 +8,8 @@
 
 #include "third_party/cglm/include/cglm/cglm.h"
 #define CGLM_FORCE_DEPTH_ZERO_TO_ONE
+
+#include "third_party/glfw/include/GLFW/glfw3.h"
 
 
 #include "utils/arena.h"
@@ -20,14 +23,11 @@
 
 
 #include "utils/arena.c"
-#include "utils/os.c"
 #include "utils/strings.c"
 #include "renderer/vulkan/vk.c"
 #include "window/glfw.c"
 #include "shader_manager/shader_manager.c"
 #include "renderer/vertex/vertex.c"
-#include <stdio.h>
-#include <unistd.h>
 
 
 int main(void) {

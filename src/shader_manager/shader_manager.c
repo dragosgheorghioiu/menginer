@@ -11,10 +11,10 @@ internal void setup_global_shader_compiler(void) {
   }
 }
 
-internal shaderc_compilation_result_t compile_shader(char* shader_path, shaderc_shader_kind shader_kind) { 
+internal shaderc_compilation_result_t compile_shader(u8* shader_path, shaderc_shader_kind shader_kind) { 
   ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
 
-  FILE *shader = fopen(shader_path, "r");
+  FILE *shader = fopen(shader_path, "rb");
   if (!shader) {
     os_abort(1);
   }
