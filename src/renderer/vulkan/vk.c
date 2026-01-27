@@ -1642,22 +1642,22 @@ internal OBJModel load_obj_file(Arena *arena, const char *file_path) {
 
         switch (slash_count) {
         case 0: {
-          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]);
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
         } break;
         case 1: {
-          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]);
-          curr_face.verts[i - 1].transform_index   = str_to_i32(indices.strs[1]);
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
+          curr_face.verts[i - 1].texture_index     = str_to_i32(indices.strs[1]) - 1;
         } break;
         case 2: {
           assert(indices.count >= 2);
-          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]);
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
           switch (indices.count) {
           case 2: {
-            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[1]);
+            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[1]) - 1;
           } break;
           case 3: {
-            curr_face.verts[i - 1].transform_index = str_to_i32(indices.strs[1]);
-            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[2]);
+            curr_face.verts[i - 1].texture_index   = str_to_i32(indices.strs[1]) - 1;
+            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[2]) - 1;
           } break;
           default: {
             os_abort(1);
@@ -1681,8 +1681,46 @@ internal OBJModel load_obj_file(Arena *arena, const char *file_path) {
 }
 
 inline internal void create_3d_model(void) {
-  ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+  // TODO: this should be allocated somewhere else
+  // fine for a demo
+  OBJModel obj_model = load_obj_file(meng_vk_arena, "src/assets/models/viking_room.obj");
 
+  u64 total_vertices = 0;
+  for (u32 i = 0; i < obj_model.face_count; ++i) {
+    total_vertices += obj_model.faces[i].count;
+  }
 
-  arena_release_scratch(&scratch_arena);
+  vertices.count = total_vertices;
+  vertices.verts = arena_push_array(meng_vk_arena, Vertex, total_vertices);
+
+  indices.count  = total_vertices;
+  indices.indices  = arena_push_array(meng_vk_arena, u32, total_vertices);
+
+  u32 face_offset = 0;
+  for (u32 i = 0; i < obj_model.face_count; ++i) {
+    OBJFace face = obj_model.faces[i];
+
+    for (u32 j = 0; j < face.count; ++j) {
+      u64 vertex_index  = face.verts[j].vertex_index;
+      u64 normal_index  = face.verts[j].normal_index;
+      u64 texture_index = face.verts[j].texture_index;
+
+      vertices.verts[face_offset + j] = (Vertex){
+        .pos = {
+          obj_model.vertices[vertex_index][0],
+          obj_model.vertices[vertex_index][1],
+          obj_model.vertices[vertex_index][2],
+        },
+        .tex_coord = {
+          obj_model.texture_coords[texture_index][0],
+          obj_model.texture_coords[texture_index][1],
+        },
+        .color = {1.0f, 1.0f, 1.0f}
+      };
+
+      indices.indices[face_offset + j] = face_offset + j;
+    }
+
+    face_offset += face.count;
+  }
 }

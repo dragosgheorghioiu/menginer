@@ -75,7 +75,7 @@ global_variable Indices indices;
 typedef struct OBJFaceVert OBJFaceVert;
 struct OBJFaceVert {
   u64 vertex_index;
-  u64 transform_index;
+  u64 texture_index;
   u64 normal_index;
 };
 

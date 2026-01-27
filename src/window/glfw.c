@@ -11,7 +11,7 @@ internal void setup_window(void) {
 
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
-  window = glfwCreateWindow(640, 480, "menginer", NULL, NULL);
+  window = glfwCreateWindow(1920, 1080, "menginer", NULL, NULL);
   if (!window) {
     glfwTerminate();
     os_abort(1);

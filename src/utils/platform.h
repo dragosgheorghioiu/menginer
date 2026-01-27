@@ -45,6 +45,7 @@ typedef u32 b32;
 
 // misc
 #define UNUSED(x) (void)(x)
+
 #ifndef thread_local
 # if __STDC_VERSION__ >= 201112 && !defined __STDC_NO_THREADS__
 #  define thread_local _Thread_local
@@ -54,7 +55,6 @@ typedef u32 b32;
        defined __DMC__ || \
        defined __BORLANDC__ )
 #  define thread_local __declspec(thread) 
-/* note that ICC (linux) and Clang are covered by __GNUC__ */
 # elif defined __GNUC__ || \
        defined __SUNPRO_C || \
        defined __hpux || \
