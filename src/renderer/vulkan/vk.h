@@ -58,53 +58,19 @@ struct Semaphores {
   u64 count;
 };
 
-global_variable Vertex vertices[8] = {
-    // first square
-    {.color     = {1.0f, 0.0f, 0.0f},
-     .pos       = {-0.5f, -0.5f, 0.0f},
-     .tex_coord = {1.0f, 0.0f}},
-    {.color     = {0.0f, 1.0f, 0.0f},
-     .pos       = {0.5f, -0.5f, 0.0f},
-     .tex_coord = {0.0f, 0.0f}},
-    {.color     = {0.0f, 0.0f, 1.0f},
-     .pos       = {0.5f, 0.5f, 0.0f},
-     .tex_coord = {0.0f, 1.0f}},
-    {.color     = {0.0f, 1.0f, 0.0f},
-     .pos       = {-0.5f, 0.5f, 0.0f},
-     .tex_coord = {1.0f, 1.0f}},
-
-    // second square
-    {.color     = {1.0f, 0.0f, 0.0f},
-     .pos       = {-0.5f, -0.5f, -0.5f},
-     .tex_coord = {1.0f, 0.0f}},
-    {.color     = {0.0f, 1.0f, 0.0f},
-     .pos       = {0.5f, -0.5f, -0.5f},
-     .tex_coord = {0.0f, 0.0f}},
-    {.color     = {0.0f, 0.0f, 1.0f},
-     .pos       = {0.5f, 0.5f, -0.5f},
-     .tex_coord = {0.0f, 1.0f}},
-    {.color     = {0.0f, 1.0f, 0.0f},
-     .pos       = {-0.5f, 0.5f, -0.5f},
-     .tex_coord = {1.0f, 1.0f}},
+typedef struct Vertices Vertices;
+struct Vertices {
+  Vertex* verts;
+  u64 count;
 };
+global_variable Vertices vertices;
 
-#define INDICES_NUMBER 12
-global_variable u16 indices[INDICES_NUMBER] = {
-    // first square
-    0,
-    1,
-    2,
-    2,
-    3,
-    0,
-    // second square
-    4,
-    5,
-    6,
-    6,
-    7,
-    4,
+typedef struct Indices Indices;
+struct Indices {
+  u32* indices;
+  u64 count;
 };
+global_variable Indices indices;
 
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
@@ -182,7 +148,7 @@ inline internal void create_command_pool(void);
 inline internal void create_command_buffers(void);
 inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                                            u32 index);
-internal VkShaderModule create_shader_module(char *shader_path,
+internal VkShaderModule create_shader_module(u8 *shader_path,
                                              shaderc_shader_kind shader_kind);
 inline internal void create_sync_objects(void);
 inline internal void create_vertex_buffer(void);
@@ -218,6 +184,8 @@ inline internal void create_image(u32 width, u32 height, VkFormat format,
                                   VkMemoryPropertyFlags properties,
                                   VkImage *img, VkDeviceMemory *img_mem);
 inline internal VkFormat find_supported_format(void);
+inline internal void create_3d_model(void);
+internal void load_obj_file(Arena *arena, const char *file_path);
 
 // loop functions
 inline internal void draw_frame(void);

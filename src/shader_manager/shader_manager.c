@@ -14,7 +14,7 @@ internal void setup_global_shader_compiler(void) {
 internal shaderc_compilation_result_t compile_shader(u8* shader_path, shaderc_shader_kind shader_kind) { 
   ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
 
-  FILE *shader = fopen(shader_path, "rb");
+  FILE *shader = fopen((char *)shader_path, "rb");
   if (!shader) {
     os_abort(1);
   }
@@ -23,7 +23,7 @@ internal shaderc_compilation_result_t compile_shader(u8* shader_path, shaderc_sh
   u64 size = ftell(shader);
   fseek(shader, 0, SEEK_SET);
 
-  string shader_sc = (string){
+  String shader_sc = (String){
     .str  = arena_push_array(scratch_arena.arena, u8, size),
     .size = size
   };
@@ -34,7 +34,7 @@ internal shaderc_compilation_result_t compile_shader(u8* shader_path, shaderc_sh
                            (char*)shader_sc.str, 
                            shader_sc.size, 
                            shader_kind, 
-                           shader_path,
+                           (char *)shader_path,
                            "main",
                            NULL);
   if (shaderc_result_get_compilation_status(res) !=

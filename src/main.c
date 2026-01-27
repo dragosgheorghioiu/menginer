@@ -33,15 +33,21 @@
 int main(void) {
   os_init();
 
-  setup_window();
-  setup_global_shader_compiler();
-  setup_renderer();
+  ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
 
-  loop_window();
+  load_obj_file(scratch_arena.arena, "./src/assets/models/viking_room.obj");
 
-  cleanup_renderer();
-  cleanup_global_shader_compiler();
-  cleanup_window();
+  arena_release_scratch(&scratch_arena);
+
+  // setup_window();
+  // setup_global_shader_compiler();
+  // setup_renderer();
+  //
+  // loop_window();
+  //
+  // cleanup_renderer();
+  // cleanup_global_shader_compiler();
+  // cleanup_window();
 
   return 0;
 }

@@ -122,23 +122,24 @@ internal void setup_renderer(void) {
   create_surface();
   pick_vulkan_device();
   create_swapchain();
-  create_image_views();
   create_render_pass();
   create_layout_binding();
   create_graphics_pipeline();
   create_command_pool();
   create_command_buffers();
+  create_image_views();
+  create_texture_image();
+  create_texture_image_sampler();
+  create_3d_model();
   create_depth_resources();
   create_framebuffers();
   create_vertex_buffer();
   create_index_buffer();
   create_descriptor_pools();
   create_uniform_buffers();
-  create_texture_image();
   // NOTE: clean this up
   textureImageView = create_image_view(&textureImage, VK_FORMAT_R8G8B8A8_SRGB,
                                        VK_IMAGE_ASPECT_COLOR_BIT);
-  create_texture_image_sampler();
   create_descriptor_sets();
   create_sync_objects();
 }
@@ -437,11 +438,11 @@ inline internal b32 check_validation_layers(void) {
   b32 res = 0;
   for (u32 i = 0; i < sizeof(validation_layers) / sizeof(validation_layers[0]);
        ++i) {
-    string validation_layer = str_cstr_to_str(validation_layers[i]);
+    String validation_layer = str_from_cstr(validation_layers[i]);
     b32 layer_found         = 0;
     for (u32 j = 0; j < layer_count; ++j) {
-      string curr_layer = str_cstr_to_str(available_layers[j].layerName);
-      if (str_cmp(&validation_layer, &curr_layer)) {
+      String curr_layer = str_from_cstr(available_layers[j].layerName);
+      if (str_eq(&validation_layer, &curr_layer)) {
         layer_found = 1;
         break;
       }
@@ -504,10 +505,10 @@ inline internal void create_image_views(void) {
 inline internal void create_graphics_pipeline(void) {
   // shader modules
   VkShaderModule vert_shader_module = create_shader_module(
-      "./src/shader_manager/base_shaders/__mengine_base.vert",
+      (u8 *)"./src/shader_manager/base_shaders/__mengine_base.vert",
       shaderc_vertex_shader);
   VkShaderModule frag_shader_module = create_shader_module(
-      "./src/shader_manager/base_shaders/__mengine_base.frag",
+      (u8 *)"./src/shader_manager/base_shaders/__mengine_base.frag",
       shaderc_fragment_shader);
 
   VkPipelineShaderStageCreateInfo vert_shader_stage_info = {
@@ -650,7 +651,7 @@ inline internal void create_graphics_pipeline(void) {
   vkDestroyShaderModule(device, vert_shader_module, NULL);
 }
 
-internal VkShaderModule create_shader_module(char *shader_path,
+internal VkShaderModule create_shader_module(u8 *shader_path,
                                              shaderc_shader_kind shader_kind) {
   shaderc_compilation_result_t res = compile_shader(shader_path, shader_kind);
 
@@ -814,12 +815,12 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
   VkBuffer vertexBuffers[] = {vertexBuffer};
   u64 offsets[]            = {0};
   vkCmdBindVertexBuffers(command_buffer, 0, 1, vertexBuffers, offsets);
-  vkCmdBindIndexBuffer(command_buffer, indexBuffer, 0, VK_INDEX_TYPE_UINT16);
+  vkCmdBindIndexBuffer(command_buffer, indexBuffer, 0, VK_INDEX_TYPE_UINT32);
 
   vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                           pipelineLayout, 0, 1, &descriptorSets[currentFrame],
                           0, NULL);
-  vkCmdDrawIndexed(command_buffer, INDICES_NUMBER, 1, 0, 0, 0);
+  vkCmdDrawIndexed(command_buffer, indices.count, 1, 0, 0, 0);
 
   vkCmdEndRenderPass(command_buffer);
   if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS) {
@@ -993,7 +994,7 @@ inline internal void create_buffer(u64 size, VkBufferUsageFlags usage,
 }
 
 inline internal void create_vertex_buffer(void) {
-  u64 buffer_size = sizeof(vertices);
+  u64 buffer_size = sizeof(Vertex) * vertices.count;
 
   VkBuffer staging_buffer;
   VkDeviceMemory staging_buffer_memory;
@@ -1004,7 +1005,7 @@ inline internal void create_vertex_buffer(void) {
 
   void *data;
   vkMapMemory(device, staging_buffer_memory, 0, buffer_size, 0, &data);
-  memcpy(data, vertices, buffer_size);
+  memcpy(data, vertices.verts, buffer_size);
   vkUnmapMemory(device, staging_buffer_memory);
 
   create_buffer(
@@ -1019,7 +1020,7 @@ inline internal void create_vertex_buffer(void) {
 }
 
 inline internal void create_index_buffer(void) {
-  u64 buffer_size = sizeof(indices);
+  u64 buffer_size = sizeof(u32) * indices.count;
 
   VkBuffer staging_buffer;
   VkDeviceMemory staging_buffer_memory;
@@ -1030,7 +1031,7 @@ inline internal void create_index_buffer(void) {
 
   void *data;
   vkMapMemory(device, staging_buffer_memory, 0, buffer_size, 0, &data);
-  memcpy(data, indices, buffer_size);
+  memcpy(data, indices.indices, buffer_size);
   vkUnmapMemory(device, staging_buffer_memory);
 
   create_buffer(
@@ -1143,7 +1144,7 @@ inline internal void update_uniform_buffer(u32 currentFrame) {
   glm_mat4_identity(ubo.proj);
   u64 elapsed_us  = os_now_microseconds() - precision_timer;
   f32 elapsed_sec = (f32)elapsed_us / 1000000.0f;
-  f32 angle       = elapsed_sec * glm_rad(90.0f);
+  f32 angle       = elapsed_sec * glm_rad(45.0f);
   glm_rotate(ubo.model, angle, axis);
 
   vec3 eye    = {2.0f, 2.0f, 2.0f};
@@ -1239,8 +1240,9 @@ inline internal void create_texture_image(void) {
   i32 height   = 0;
   i32 channels = 0;
 
-  u8 *pixels     = stbi_load("src/assets/images/texture.jpg", &width, &height,
-                             &channels, STBI_rgb_alpha);
+  stbi_set_flip_vertically_on_load(1);
+  u8 *pixels = stbi_load("src/assets/models/viking_room.png", &width, &height,
+                         &channels, STBI_rgb_alpha);
   u64 image_size = width * height * STBI_rgb_alpha;
 
   if (!pixels) {
@@ -1513,4 +1515,73 @@ inline internal void create_depth_resources(void) {
   vkQueueWaitIdle(graphicsQueue);
 
   vkFreeCommandBuffers(device, commandPool, 1, &cb);
+}
+
+internal void load_obj_file(Arena *arena, const char *file_path) {
+  FILE *file = fopen((char *)file_path, "rb");
+  if (!file) {
+    os_abort(1);
+  }
+
+  u8 line[256];
+  while (fgets((char*)line, sizeof(line), file)) {
+    String line_str = str_from_cstr((char *)line);
+    // NOTE: this make additional allocations for every word
+    // IMPROVEMENT: could maybe use just an array of ranges
+    StringList words = str_split_words(arena, &line_str);
+    StringListNode *word = words.first;
+    while (word) {
+      printf("%.*s\n", STR_FMT(word->str));
+      word = word->next;
+    }
+  }
+
+  fclose(file);
+}
+
+inline internal void create_3d_model(void) {
+  ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+
+  // if (tinyobj_parse_obj(&attrib, &shapes, &num_shapes, &materials_out,
+  //                       &num_materials_out,
+  //                       "src/assets/models/viking_room.obj", obj_file_reader,
+  //                       &scratch_arena, TINYOBJ_FLAG_TRIANGULATE) != 0) {
+  //   os_abort(1);
+  // }
+  //
+  // u32 total_vertex_count = 0;
+  // for (u32 i = 0; i < num_shapes; ++i) {
+  //   total_vertex_count += shapes[i].length;
+  // }
+  //
+  // vertices = (Vertices){
+  //     .count = total_vertex_count,
+  //     .verts = arena_push_array(meng_vk_arena, Vertex, total_vertex_count)};
+  //
+  // indices = (Indices){
+  //     .count   = total_vertex_count,
+  //     .indices = arena_push_array(meng_vk_arena, u32, total_vertex_count)};
+  //
+  // for (u32 i = 0, stride = 0; i < num_shapes; ++i) {
+  //   tinyobj_shape_t shape = shapes[i];
+  //   for (u32 j = 0; j < shape.length; ++j) {
+  //     tinyobj_vertex_index_t idx = attrib.faces[shape.face_offset + j];
+  //
+  //     Vertex vert = {
+  //         .pos       = {attrib.vertices[3 * idx.v_idx + 0],
+  //                       attrib.vertices[3 * idx.v_idx + 1],
+  //                       attrib.vertices[3 * idx.v_idx + 2]},
+  //         .color     = {1.0f, 1.0f, 1.0f},
+  //         .tex_coord = {attrib.texcoords[2 * idx.vt_idx + 0],
+  //                       attrib.texcoords[2 * idx.vt_idx + 1]},
+  //     };
+  //
+  //     vertices.verts[stride + j]  = vert;
+  //     indices.indices[stride + j] = stride + j;
+  //   }
+  //
+  //   stride += shape.length;
+  // }
+  //
+  arena_release_scratch(&scratch_arena);
 }

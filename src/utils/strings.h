@@ -4,61 +4,70 @@
 #include "arena.h"
 #include "platform.h"
 
-typedef struct string string;
-struct string {
+typedef struct String String;
+struct String {
   u8 *str;
   usize size;
 };
 
-typedef struct string_list_node string_list_node;
-struct string_list_node {
-  string str;
-  string_list_node *next;
+typedef struct StringListNode StringListNode;
+struct StringListNode {
+  String str;
+  StringListNode *next;
 };
 
-typedef struct string_list string_list;
-struct string_list {
-  string_list_node *first;
-  string_list_node *last;
+typedef struct StringList StringList;
+struct StringList {
+  StringListNode *first;
+  StringListNode *last;
   usize count;
   usize total_size;
 };
 
-typedef struct string_array string_array;
-struct string_array {
-  string *strs;
-  usize size;
-  usize capacity;
+typedef struct StringArray StringArray;
+struct StringArray {
+  String *strs;
+  usize count;
 };
 
 // constructors
-#define STR_LIT(s) ((string){.str = (u8 *)s, .size = sizeof(s) - 1})
+#define STR_LIT(s) ((String){.str = (u8 *)s, .size = sizeof(s) - 1})
 #define STR_FMT(s) (i32) s.size, s.str
-internal inline string str_cstr_to_str(const char *cstr); 
-internal char* str_str_to_cstr(Arena *arena, string str); 
+internal inline String str_from_cstr(const char *cstr);
+internal char *str_to_cstr(Arena *arena, String str);
 
-internal string_array str_array(string *strs, usize size, usize capacity);
+internal StringArray str_array(String *strs, usize size, usize capacity);
 
-internal string_list str_list(string_list_node *node);
+internal StringList str_list(StringListNode *node);
 
-internal string str_range(u8 *str, usize end);
-
+internal String str_range(u8 *str, usize end);
 
 // string functions
-internal string_list str_split_list(Arena *arena, string *str, string *sep);
-internal string str_cat(Arena *arena, string *str1, string *str2);
-internal b32 str_cmp(string *str1, string *str2);
+internal StringList str_split_list(Arena *arena, String *str, String *sep);
+internal StringList str_split_words(Arena *arena, String *str);
+internal String str_cat(Arena *arena, String *str1, String *str2);
+internal b32 str_eq(String *str1, String *str2);
+internal i32 str_cmp(String *str1, String *str2);
+
+// char functions
+internal u32 char_is_space(u8 c);
+internal u32 char_is_upper(u8 c);
+internal u32 char_is_lower(u8 c);
+internal u32 char_is_alpha(u8 c);
+internal u32 char_is_slash(u8 c);
+internal u8 lower_from_char(u8 c);
+internal u8 upper_from_char(u8 c);
 
 // string list functions
-internal void str_list_push(Arena *arena, string_list *list, string *s);
-internal string string_list_pop(string_list *strl);
+internal void str_list_push(Arena *arena, StringList *list, String *s);
+internal String StringList_pop(StringList *strl);
 
-internal void str_list_concat_inplace(string_list *strl1, string_list *strl2);
-internal string str_list_join(Arena *arena, string_list *strl, string *sep);
+internal void str_list_concat_inplace(StringList *strl1, StringList *strl2);
+internal String str_list_join(Arena *arena, StringList *strl, String *sep);
 
-internal string_array str_split_view(string *str, string *sep);
+internal StringArray str_split_view(String *str, String *sep);
 
 // helpers
-internal u8 *arena_str_cp_push(Arena *arena, string *str);
+internal u8 *arena_str_cp_push(Arena *arena, String *str);
 
 #endif // STRINGS_H_
