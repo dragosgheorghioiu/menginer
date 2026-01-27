@@ -44,10 +44,12 @@ internal String str_range(u8 *str, usize end);
 
 // string functions
 internal StringList str_split_list(Arena *arena, String *str, String *sep);
-internal StringList str_split_words(Arena *arena, String *str);
+internal StringList str_split_list_words(Arena *arena, String *str);
 internal String str_cat(Arena *arena, String *str1, String *str2);
 internal b32 str_eq(String *str1, String *str2);
 internal i32 str_cmp(String *str1, String *str2);
+internal i32 str_to_i32(String s);
+internal f32 str_to_f32(String s);
 
 // char functions
 internal u32 char_is_space(u8 c);
@@ -66,6 +68,8 @@ internal void str_list_concat_inplace(StringList *strl1, StringList *strl2);
 internal String str_list_join(Arena *arena, StringList *strl, String *sep);
 
 internal StringArray str_split_view(String *str, String *sep);
+internal StringArray str_split_array_words(Arena *arena, String *str, u32 (*split_condition)(u8));
+#define str_split_array_words_ws(arena, str) str_split_array_words((arena), (str), (NULL));
 
 // helpers
 internal u8 *arena_str_cp_push(Arena *arena, String *str);

@@ -60,17 +60,45 @@ struct Semaphores {
 
 typedef struct Vertices Vertices;
 struct Vertices {
-  Vertex* verts;
+  Vertex *verts;
   u64 count;
 };
 global_variable Vertices vertices;
 
 typedef struct Indices Indices;
 struct Indices {
-  u32* indices;
+  u32 *indices;
   u64 count;
 };
 global_variable Indices indices;
+
+typedef struct OBJFaceVert OBJFaceVert;
+struct OBJFaceVert {
+  u64 vertex_index;
+  u64 transform_index;
+  u64 normal_index;
+};
+
+typedef struct OBJFace OBJFace;
+struct OBJFace {
+  OBJFaceVert *verts;
+  u64 count;
+};
+
+typedef struct OBJModel OBJModel;
+struct OBJModel {
+  vec4     *vertices;
+  vec3     *texture_coords;
+  vec3     *normals;
+  vec3     *parameter_spaces;
+  OBJFace  *faces;
+
+  u64      vertex_count;
+  u64      texture_coord_count;
+  u64      normal_count;
+  u64      parameter_space_count;
+  u64      face_count; // lines with faces
+};
 
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
@@ -185,7 +213,8 @@ inline internal void create_image(u32 width, u32 height, VkFormat format,
                                   VkImage *img, VkDeviceMemory *img_mem);
 inline internal VkFormat find_supported_format(void);
 inline internal void create_3d_model(void);
-internal void load_obj_file(Arena *arena, const char *file_path);
+
+internal OBJModel load_obj_file(Arena *arena, const char *file_path);
 
 // loop functions
 inline internal void draw_frame(void);

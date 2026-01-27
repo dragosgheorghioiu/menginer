@@ -139,36 +139,69 @@ internal StringList str_split_list(Arena *arena, String *str, String *sep) {
   return strl;
 }
 
-internal StringList str_split_words(Arena *arena, String *str) {
+internal StringList str_split_list_words(Arena *arena, String *str) {
   StringList strl = str_list(NULL);
   u8 *l           = str->str;
   u8 *end         = l + str->size;
-  for (; l < end;) {
-    u8 is_sep = 0;
-    u8 *r     = l;
+  for (u8 *l = str->str, *end = l + str->size; l < end;) {
+    while (l < end && char_is_space(*l)) ++l;
+    if (l >= end) break;
 
-    for (; r < end; ++r) {
-      if (char_is_space(*r)) {
-        is_sep = 1;
-        break;
-      }
-    }
+    u8 *r = l;
+    while (r < end && !char_is_space(*r)) ++r;
 
-    if (r - l > 0) {
-      String range     = str_range(l, (usize)(r - l));
-      String range_str = (String){.size = range.size, .str = range.str};
-      str_list_push(arena, &strl, &range_str);
-    }
 
+    String range     = str_range(l, (usize)(r - l));
+    String range_str = (String){.size = range.size, .str = range.str};
+    str_list_push(arena, &strl, &range_str);
     l = r;
-    if (is_sep) {
-      ++l;
-    }
   }
 
   assert((strl.first == NULL) == (strl.last == NULL));
   assert(!strl.last || strl.last->next == NULL);
   return strl;
+}
+
+internal StringArray str_split_array_words(Arena *arena, String *str, u32 (*split_condition)(u8)) {
+  ArenaTemp scratch = arena_get_scratch(NULL, 0);
+  if (!split_condition) split_condition = char_is_space;
+  StringArray stra = {0};
+  u8 *l           = str->str;
+  u8 *end         = l + str->size;
+  u64 count       = 0; 
+
+  for (u8 *l = str->str, *end = l + str->size; l < end;) {
+    while (l < end && split_condition(*l)) ++l;
+    if (l >= end) break;
+
+    u8 *r = l;
+    while (r < end && !split_condition(*r)) ++r;
+
+    ++count;
+    l = r;
+  }
+
+  stra.count = count;
+  stra.strs = arena_push_array(arena, String, count);
+  assert(stra.count > 0);
+
+  l           = str->str;
+  end         = l + str->size;
+  u64 i       = 0;
+  for (u8 *l = str->str, *end = l + str->size; l < end;) {
+    while (l < end && split_condition(*l)) ++l;
+    if (l >= end) break;
+
+    u8 *r = l;
+    while (r < end && !split_condition(*r)) ++r;
+
+    String range     = str_range(l, (usize)(r - l));
+    String range_str = (String){.size = range.size, .str = range.str};
+    stra.strs[i++] = range;
+    l = r;
+  }
+
+  return stra;
 }
 
 internal String str_cat(Arena *arena, String *str1, String *str2) {
@@ -237,4 +270,24 @@ internal i32 str_cmp(String *str1, String *str2) {
   else if (str1->size < str2->size)
     return -1;
   return 0;
+}
+
+internal i32 str_to_i32(String s) {
+    char buf[64];
+    u64 len = (s.size < sizeof(buf) - 1) ? s.size : (sizeof(buf) - 1);
+    
+    memcpy(buf, s.str, len);
+    buf[len] = '\0';
+
+    return atoi(buf);
+}
+
+internal f32 str_to_f32(String s) {
+    char buf[64];
+    u64 len = (s.size < sizeof(buf) - 1) ? s.size : (sizeof(buf) - 1);
+    
+    memcpy(buf, s.str, len);
+    buf[len] = '\0'; 
+    
+    return strtof(buf, NULL);
 }

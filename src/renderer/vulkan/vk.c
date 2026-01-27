@@ -1517,71 +1517,172 @@ inline internal void create_depth_resources(void) {
   vkFreeCommandBuffers(device, commandPool, 1, &cb);
 }
 
-internal void load_obj_file(Arena *arena, const char *file_path) {
+
+// NOTE: not final 
+// - does not support comments in the middle of the line
+internal OBJModel load_obj_file(Arena *arena, const char *file_path) {
+  OBJModel parsed_obj = {0};
+
   FILE *file = fopen((char *)file_path, "rb");
   if (!file) {
     os_abort(1);
   }
 
+  String v_char = STR_LIT("v");
+  String vt_char = STR_LIT("vt");
+  String vn_char = STR_LIT("vn");
+  String vp_char = STR_LIT("vp");
+  String f_char = STR_LIT("f");
+
   u8 line[256];
+
   while (fgets((char*)line, sizeof(line), file)) {
+    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+
+    String line_str   = str_from_cstr((char *)line);
+    StringArray words = str_split_array_words_ws(scratch_arena.arena, &line_str);
+
+    parsed_obj.vertex_count          += str_eq(&words.strs[0], &v_char);
+    parsed_obj.texture_coord_count   += str_eq(&words.strs[0], &vt_char);
+    parsed_obj.normal_count          += str_eq(&words.strs[0], &vn_char);
+    parsed_obj.parameter_space_count += str_eq(&words.strs[0], &vp_char);
+    parsed_obj.face_count            += str_eq(&words.strs[0], &f_char);
+
+    arena_release_scratch(&scratch_arena);
+  }
+
+  parsed_obj.vertices         = arena_push_array(arena, vec4, parsed_obj.vertex_count);
+  parsed_obj.texture_coords   = arena_push_array(arena, vec3, parsed_obj.texture_coord_count);
+  parsed_obj.normals          = arena_push_array(arena, vec3, parsed_obj.normal_count);
+  parsed_obj.parameter_spaces = arena_push_array(arena, vec3, parsed_obj.parameter_space_count);
+  parsed_obj.faces            = arena_push_array(arena, OBJFace, parsed_obj.face_count);
+
+  fseek(file, 0, SEEK_SET);
+  
+  u64 vertices_offset = 0;
+  u64 texture_coords_offset = 0;
+  u64 normals_offset = 0;
+  u64 parameter_spaces_offset = 0;
+  u64 faces_offset = 0;
+
+  while (fgets((char*)line, sizeof(line), file)) {
+    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+
     String line_str = str_from_cstr((char *)line);
-    // NOTE: this make additional allocations for every word
-    // IMPROVEMENT: could maybe use just an array of ranges
-    StringList words = str_split_words(arena, &line_str);
-    StringListNode *word = words.first;
-    while (word) {
-      printf("%.*s\n", STR_FMT(word->str));
-      word = word->next;
+    StringArray words = str_split_array_words_ws(scratch_arena.arena, &line_str);
+
+    if (words.count == 0) continue;
+
+    if (str_eq(&words.strs[0], &v_char)) {
+      assert(words.count >= 4);
+
+      vec4 vert = {1.0f, 1.0f, 1.0f, 1.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        vert[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 4; ++i) {
+        parsed_obj.vertices[vertices_offset][i] = vert[i];
+      }
+      ++vertices_offset;
+    } else if (str_eq(&words.strs[0], &vt_char)) {
+      assert(words.count < 4);
+
+      vec3 texture_coords = {0.0f, 0.0f, 0.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        texture_coords[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 3; ++i) {
+        parsed_obj.texture_coords[texture_coords_offset][i] = texture_coords[i];
+      }
+      ++texture_coords_offset;
+    } else if (str_eq(&words.strs[0], &vn_char)) {
+      assert(words.count == 4);
+
+      vec4 normal = {1.0f, 1.0f, 1.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        normal[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 3; ++i) {
+        parsed_obj.normals[normals_offset][i] = normal[i];
+      }
+      ++normals_offset;
+    } else if (str_eq(&words.strs[0], &vp_char)) {
+      assert(words.count < 4);
+
+      vec3 parameter_spaces = {0.0f, 0.0f, 0.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        parameter_spaces[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 3; ++i) {
+        parsed_obj.parameter_spaces[parameter_spaces_offset][i] = parameter_spaces[i];
+      }
+      ++parameter_spaces_offset;
+    } else if (str_eq(&words.strs[0], &f_char)) {
+      OBJFace curr_face = {
+        .count = words.count - 1,
+        .verts = arena_push_array(arena, OBJFaceVert, words.count - 1)
+      };
+
+      for (u32 i = 1; i < words.count; ++i) {
+        u32 slash_count = 0;
+        for (u32 j = 0; j < words.strs[i].size; ++j) {
+          if (char_is_slash(words.strs[i].str[j])) ++slash_count;
+        }
+        assert(slash_count <= 2);
+
+        StringArray indices = str_split_array_words(scratch_arena.arena, &words.strs[i], char_is_slash);
+
+        switch (slash_count) {
+        case 0: {
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]);
+        } break;
+        case 1: {
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]);
+          curr_face.verts[i - 1].transform_index   = str_to_i32(indices.strs[1]);
+        } break;
+        case 2: {
+          assert(indices.count >= 2);
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]);
+          switch (indices.count) {
+          case 2: {
+            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[1]);
+          } break;
+          case 3: {
+            curr_face.verts[i - 1].transform_index = str_to_i32(indices.strs[1]);
+            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[2]);
+          } break;
+          default: {
+            os_abort(1);
+          }
+          }
+        } break;
+        default: {
+          os_abort(1);
+        }
+        }
+      }
+      parsed_obj.faces[faces_offset] = curr_face;
+      ++faces_offset;
     }
+
+    arena_release_scratch(&scratch_arena);
   }
 
   fclose(file);
+  return parsed_obj;
 }
 
 inline internal void create_3d_model(void) {
   ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
 
-  // if (tinyobj_parse_obj(&attrib, &shapes, &num_shapes, &materials_out,
-  //                       &num_materials_out,
-  //                       "src/assets/models/viking_room.obj", obj_file_reader,
-  //                       &scratch_arena, TINYOBJ_FLAG_TRIANGULATE) != 0) {
-  //   os_abort(1);
-  // }
-  //
-  // u32 total_vertex_count = 0;
-  // for (u32 i = 0; i < num_shapes; ++i) {
-  //   total_vertex_count += shapes[i].length;
-  // }
-  //
-  // vertices = (Vertices){
-  //     .count = total_vertex_count,
-  //     .verts = arena_push_array(meng_vk_arena, Vertex, total_vertex_count)};
-  //
-  // indices = (Indices){
-  //     .count   = total_vertex_count,
-  //     .indices = arena_push_array(meng_vk_arena, u32, total_vertex_count)};
-  //
-  // for (u32 i = 0, stride = 0; i < num_shapes; ++i) {
-  //   tinyobj_shape_t shape = shapes[i];
-  //   for (u32 j = 0; j < shape.length; ++j) {
-  //     tinyobj_vertex_index_t idx = attrib.faces[shape.face_offset + j];
-  //
-  //     Vertex vert = {
-  //         .pos       = {attrib.vertices[3 * idx.v_idx + 0],
-  //                       attrib.vertices[3 * idx.v_idx + 1],
-  //                       attrib.vertices[3 * idx.v_idx + 2]},
-  //         .color     = {1.0f, 1.0f, 1.0f},
-  //         .tex_coord = {attrib.texcoords[2 * idx.vt_idx + 0],
-  //                       attrib.texcoords[2 * idx.vt_idx + 1]},
-  //     };
-  //
-  //     vertices.verts[stride + j]  = vert;
-  //     indices.indices[stride + j] = stride + j;
-  //   }
-  //
-  //   stride += shape.length;
-  // }
-  //
+
   arena_release_scratch(&scratch_arena);
 }

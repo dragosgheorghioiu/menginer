@@ -9,3 +9,4 @@ massif*
 .nvim.lua
 .zed/
 .DS_Store
+.idea
