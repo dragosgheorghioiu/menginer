@@ -11,7 +11,14 @@
 
 #include "third_party/glfw/include/GLFW/glfw3.h"
 
+#define XXH_INLINE_ALL
+#define XXH_STATIC_LINKING_ONLY
+#include "third_party/xxHash/xxhash.h"
+#undef XXH_INLINE_ALL
+#undef XXH_STATIC_LINKING_ONLY
 
+
+#include "utils/hash_map.h"
 #include "utils/arena.h"
 #include "utils/os.h"
 #include "utils/platform.h"
@@ -22,6 +29,7 @@
 #include "renderer/vertex/vertex.h"
 
 
+#include "utils/hash_map.c"
 #include "utils/arena.c"
 #include "utils/strings.c"
 #include "renderer/vulkan/vk.c"
@@ -36,9 +44,9 @@ int main(void) {
   setup_window();
   setup_global_shader_compiler();
   setup_renderer();
-  
+
   loop_window();
-  
+
   cleanup_renderer();
   cleanup_global_shader_compiler();
   cleanup_window();

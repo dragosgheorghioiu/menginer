@@ -1520,6 +1520,8 @@ inline internal void create_depth_resources(void) {
 
 // NOTE: not final 
 // - does not support comments in the middle of the line
+// - does not support triangulation
+// - does not support line elements
 internal OBJModel load_obj_file(Arena *arena, const char *file_path) {
   OBJModel parsed_obj = {0};
 

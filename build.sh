@@ -63,16 +63,45 @@ build_shaderc() {
     $CMAKE_ARCH_ARGS
 
   cmake --build "$BUILD_DIR"
+
+  cp "$BUILD_DIR/libshaderc/$SHADERC_DYN_LIB" "$MENG_BUILD_DIR"
 }
 
 # -------------------------
 # build deps
 # -------------------------
+MENG_BUILD_DIR="bin/$1/"
+
+LDFLAGS=""
+case "$(uname -s)" in
+    Darwin)
+      SHADERC_DYN_LIB="libshaderc_shared.1.dylib"
+      LDFLAGS="
+           -Wl,-rpath,@executable_path                                                \
+           -framework Cocoa -framework OpenGL -framework IOKit -framework QuartzCore  \
+           -lshaderc                                                                  \
+      "
+      ;;
+    Linux)
+      SHADERC_DYN_LIB="libshaderc_shared.1.so"
+      LDFLAGS="
+           -Wl,-rpath,'\$ORIGIN'                                                      \
+           -lm -ldl -lpthread -lshaderc                                               \
+      "
+       ;;
+    *)
+      echo "unsupported platform"
+      exit 1
+esac
+
+
+# statically link
 GLFW_LIB="src/third_party/glfw/build/src/libglfw3.a"
 [[ -f "$GLFW_LIB" ]] || build_glfw
 
-SHADERC_LIB_DIR="src/third_party/shaderc/build/libshaderc"
-[[ -d "$SHADERC_LIB_DIR" ]] || build_shaderc
+# dynamically link
+SHADERC_DYN_LIB_BUILD="$MENG_BUILD_DIR/$SHADERC_DYN_LIB"
+[[ -f "$SHADERC_DYN_LIB_BUILD" ]] || build_shaderc
 
 # -------------------------
 # compiler flags
@@ -95,32 +124,12 @@ case "${1:-release}" in
     echo "Usage: $0 [debug|release]"; exit 1 ;;
 esac
 
-LDFLAGS=""
-case "$(uname -s)" in
-    Darwin)
-      LDFLAGS="
-           $SHADERC_LIB_DIR/libshaderc_shared.1.dylib                                 \
-           -Wl,-rpath,@executable_path/../../src/third_party/shaderc/build/libshaderc \
-           -framework Cocoa -framework OpenGL -framework IOKit -framework QuartzCore  \
-      "
-      ;;
-    Linux)
-      LDFLAGS="
-           $SHADERC_LIB_DIR/libshaderc_shared.so                                      \
-           -Wl,-rpath,'\$ORIGIN/../../src/third_party/shaderc/build/libshaderc'       \
-           -lm -ldl -lpthread                                                         \
-      "
-       ;;
-    *)
-      echo "unsupported platform"
-      exit 1
-esac
-
 # -------------------------
 # build engine
 # -------------------------
 mkdir -p "bin/$1"
 cc $CFLAGS src/main.c \
+  $SHADERC_DYN_LIB_BUILD \
   $GLFW_LIB \
   $LDFLAGS \
   -o "bin/$1/menginer"

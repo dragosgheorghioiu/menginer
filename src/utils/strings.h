@@ -68,10 +68,12 @@ internal void str_list_concat_inplace(StringList *strl1, StringList *strl2);
 internal String str_list_join(Arena *arena, StringList *strl, String *sep);
 
 internal StringArray str_split_view(String *str, String *sep);
-internal StringArray str_split_array_words(Arena *arena, String *str, u32 (*split_condition)(u8));
-#define str_split_array_words_ws(arena, str) str_split_array_words((arena), (str), (NULL));
+internal StringArray str_split_array_words(Arena *arena, String *str,
+                                           u32 (*split_condition)(u8));
+#define str_split_array_words_ws(arena, str)                                   \
+  str_split_array_words((arena), (str), (NULL));
 
-// helpers
-internal u8 *arena_str_cp_push(Arena *arena, String *str);
+internal u64 str_gen_hash_with_seed(u64 seed, String string);
+internal u64 str_generate_hash(String string);
 
 #endif // STRINGS_H_
