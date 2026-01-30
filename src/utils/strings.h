@@ -7,7 +7,7 @@
 typedef struct String String;
 struct String {
   u8 *str;
-  usize size;
+  u64 size;
 };
 
 typedef struct StringListNode StringListNode;
@@ -74,6 +74,6 @@ internal StringArray str_split_array_words(Arena *arena, String *str,
   str_split_array_words((arena), (str), (NULL));
 
 internal u64 str_gen_hash_with_seed(u64 seed, String string);
-internal u64 str_generate_hash(String string);
+internal u64 str_gen_hash(String string);
 
 #endif // STRINGS_H_

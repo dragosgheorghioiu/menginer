@@ -307,7 +307,7 @@ internal u64 str_gen_hash_with_seed(u64 seed, String string) {
   return result;
 }
 
-internal u64 str_generate_hash(String string) {
+internal u64 str_gen_hash(String string) {
   u64 result = str_gen_hash_with_seed(7090, string);
   return result;
 }
