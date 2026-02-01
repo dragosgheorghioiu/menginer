@@ -84,8 +84,11 @@ if not exist "%SHADERC_LIB_DIR%" (
 REM -------------------------
 REM compiler flags
 REM -------------------------
-set CL_OPTS=/FC /GR /EHa /nologo /Zi 
-
+if "%~1"=="debug" (
+  set CL_OPTS=/FC /GR /nologo /Zi /D_MENG_DEBUG_MODE 
+) else (
+  set CL_OPTS=/FC /nologo /O2 
+)
 
 REM -------------------------
 REM build engine

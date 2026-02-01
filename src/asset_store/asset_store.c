@@ -1,0 +1,201 @@
+# include "asset_store.h"
+
+internal AssetStore asset_store_init(Arena *arena) {
+	return (AssetStore){
+		.materials = *hash_map_init(arena, 256),
+		.models    = *hash_map_init(arena, 256),
+		.sounds    = *hash_map_init(arena, 256),
+    .allocator = arena
+	};
+}
+
+
+
+// NOTE: not final 
+// - does not support comments in the middle of the line
+// - does not support triangulation
+// - does not support line elements
+internal void load_obj_file(AssetStore *asset_store, String key, const char *file_path) {
+  OBJModel *parsed_obj = arena_push_struct(asset_store->allocator, OBJModel);
+
+  FILE *file = fopen((char *)file_path, "rb");
+  if (!file) {
+    os_abort(1);
+  }
+
+  String v_char = STR_LIT("v");
+  String vt_char = STR_LIT("vt");
+  String vn_char = STR_LIT("vn");
+  String vp_char = STR_LIT("vp");
+  String f_char = STR_LIT("f");
+
+  u8 line[256];
+
+  while (fgets((char*)line, sizeof(line), file)) {
+    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+
+    String line_str   = str_from_cstr((char *)line);
+    StringArray words = str_split_array_words_ws(scratch_arena.arena, &line_str);
+
+    parsed_obj->vertex_count          += str_eq(&words.strs[0], &v_char);
+    parsed_obj->texture_coord_count   += str_eq(&words.strs[0], &vt_char);
+    parsed_obj->normal_count          += str_eq(&words.strs[0], &vn_char);
+    parsed_obj->parameter_space_count += str_eq(&words.strs[0], &vp_char);
+    parsed_obj->face_count            += str_eq(&words.strs[0], &f_char);
+
+    arena_release_scratch(&scratch_arena);
+  }
+
+  parsed_obj->vertices         = arena_push_array(asset_store->allocator, vec4, parsed_obj->vertex_count);
+  parsed_obj->texture_coords   = arena_push_array(asset_store->allocator, vec3, parsed_obj->texture_coord_count);
+  parsed_obj->normals          = arena_push_array(asset_store->allocator, vec3, parsed_obj->normal_count);
+  parsed_obj->parameter_spaces = arena_push_array(asset_store->allocator, vec3, parsed_obj->parameter_space_count);
+  parsed_obj->faces            = arena_push_array(asset_store->allocator, OBJFace, parsed_obj->face_count);
+
+  fseek(file, 0, SEEK_SET);
+  
+  u64 vertices_offset = 0;
+  u64 texture_coords_offset = 0;
+  u64 normals_offset = 0;
+  u64 parameter_spaces_offset = 0;
+  u64 faces_offset = 0;
+
+  while (fgets((char*)line, sizeof(line), file)) {
+    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+
+    String line_str = str_from_cstr((char *)line);
+    StringArray words = str_split_array_words_ws(scratch_arena.arena, &line_str);
+
+    if (words.count == 0) continue;
+
+    if (str_eq(&words.strs[0], &v_char)) {
+      assert(words.count >= 4);
+
+      vec4 vert = {1.0f, 1.0f, 1.0f, 1.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        vert[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 4; ++i) {
+        parsed_obj->vertices[vertices_offset][i] = vert[i];
+      }
+      ++vertices_offset;
+    } else if (str_eq(&words.strs[0], &vt_char)) {
+      assert(words.count < 4);
+
+      vec3 texture_coords = {0.0f, 0.0f, 0.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        texture_coords[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 3; ++i) {
+        parsed_obj->texture_coords[texture_coords_offset][i] = texture_coords[i];
+      }
+      ++texture_coords_offset;
+    } else if (str_eq(&words.strs[0], &vn_char)) {
+      assert(words.count == 4);
+
+      vec4 normal = {1.0f, 1.0f, 1.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        normal[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 3; ++i) {
+        parsed_obj->normals[normals_offset][i] = normal[i];
+      }
+      ++normals_offset;
+    } else if (str_eq(&words.strs[0], &vp_char)) {
+      assert(words.count < 4);
+
+      vec3 parameter_spaces = {0.0f, 0.0f, 0.0f};
+
+      for (u32 i = 0; i < words.count - 1; ++i) {
+        parameter_spaces[i] = str_to_f32(words.strs[i + 1]);
+      }
+
+      for (u32 i = 0; i < 3; ++i) {
+        parsed_obj->parameter_spaces[parameter_spaces_offset][i] = parameter_spaces[i];
+      }
+      ++parameter_spaces_offset;
+    } else if (str_eq(&words.strs[0], &f_char)) {
+      OBJFace curr_face = {
+        .count = words.count - 1,
+        .verts = arena_push_array(asset_store->allocator, OBJFaceVert, words.count - 1)
+      };
+
+      for (u32 i = 1; i < words.count; ++i) {
+        u32 slash_count = 0;
+        for (u32 j = 0; j < words.strs[i].size; ++j) {
+          if (char_is_slash(words.strs[i].str[j])) ++slash_count;
+        }
+        assert(slash_count <= 2);
+
+        StringArray indices = str_split_array_words(scratch_arena.arena, &words.strs[i], char_is_slash);
+
+        switch (slash_count) {
+        case 0: {
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
+        } break;
+        case 1: {
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
+          curr_face.verts[i - 1].texture_index     = str_to_i32(indices.strs[1]) - 1;
+        } break;
+        case 2: {
+          assert(indices.count >= 2);
+          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
+          switch (indices.count) {
+          case 2: {
+            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[1]) - 1;
+          } break;
+          case 3: {
+            curr_face.verts[i - 1].texture_index   = str_to_i32(indices.strs[1]) - 1;
+            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[2]) - 1;
+          } break;
+          default: {
+            os_abort(1);
+          }
+          }
+        } break;
+        default: {
+          os_abort(1);
+        }
+        }
+      }
+      parsed_obj->faces[faces_offset] = curr_face;
+      ++faces_offset;
+    }
+
+    arena_release_scratch(&scratch_arena);
+  }
+
+  fclose(file);
+
+  hash_map_set(&asset_store->models, key, parsed_obj);
+}
+
+internal void load_texture_file(AssetStore *asset_store, String key, const char *file_path) {
+  Texture *texture = arena_push_array(asset_store->allocator, Texture, 1);
+
+  i32 width    = 0;
+  i32 height   = 0;
+  i32 channels = 0;
+
+  stbi_set_flip_vertically_on_load(1);
+  u8 *pixels = stbi_load("src/asset_store/assets/models/viking_room.png", &width, &height,
+                         &channels, STBI_rgb_alpha);
+
+  if (!pixels) {
+    printf("failed to load texture: %s\n", stbi_failure_reason());
+    return;
+  }
+
+  texture->width = width;
+  texture->height = height;
+  texture->channels = channels;
+  texture->pixels = pixels;
+
+  hash_map_set(&asset_store->materials, key, texture);
+}

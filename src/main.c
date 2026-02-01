@@ -23,23 +23,28 @@
 #include "utils/os.h"
 #include "utils/platform.h"
 #include "utils/strings.h"
-#include "renderer/vulkan/vk.h"
+#include "asset_store/asset_store.h"
 #include "window/glfw.h"
 #include "shader_manager/shader_manager.h"
+#include "renderer/renderer.h"
 #include "renderer/vertex/vertex.h"
 
 
 #include "utils/hash_map.c"
 #include "utils/arena.c"
 #include "utils/strings.c"
-#include "renderer/vulkan/vk.c"
+#include "asset_store/asset_store.c"
 #include "window/glfw.c"
 #include "shader_manager/shader_manager.c"
+#include "renderer/renderer.c"
 #include "renderer/vertex/vertex.c"
 
 
 int main(void) {
   os_init();
+
+  global_asset_store_allocator = arena_alloc();
+  global_asset_store = asset_store_init(global_asset_store_allocator);
 
   setup_window();
   setup_global_shader_compiler();

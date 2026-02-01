@@ -1,6 +1,7 @@
 #ifndef RENDERER_VULKAN_H_
 #define RENDERER_VULKAN_H_
 
+#include "../renderer.h"
 #include "../../utils/arena.h"
 #include "../../utils/platform.h"
 
@@ -72,33 +73,6 @@ struct Indices {
 };
 global_variable Indices indices;
 
-typedef struct OBJFaceVert OBJFaceVert;
-struct OBJFaceVert {
-  u64 vertex_index;
-  u64 texture_index;
-  u64 normal_index;
-};
-
-typedef struct OBJFace OBJFace;
-struct OBJFace {
-  OBJFaceVert *verts;
-  u64 count;
-};
-
-typedef struct OBJModel OBJModel;
-struct OBJModel {
-  vec4     *vertices;
-  vec3     *texture_coords;
-  vec3     *normals;
-  vec3     *parameter_spaces;
-  OBJFace  *faces;
-
-  u64      vertex_count;
-  u64      texture_coord_count;
-  u64      normal_count;
-  u64      parameter_space_count;
-  u64      face_count; // lines with faces
-};
 
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
@@ -159,7 +133,6 @@ global_variable u32 currentFrame;
 global_variable b32 framebufferResized;
 
 // setup functions
-internal void setup_renderer(void);
 inline internal b32 check_validation_layers(void);
 inline internal void pick_vulkan_device(void);
 inline internal void create_surface(void);
@@ -202,7 +175,7 @@ inline internal void create_layout_binding(void);
 inline internal void create_descriptor_pools(void);
 inline internal void create_descriptor_sets(void);
 inline internal void update_uniform_buffer(u32 currentFrame);
-inline internal void create_texture_image(void);
+inline internal void load_texture(AssetStore *asset_store, String key);
 inline internal VkImageView create_image_view(VkImage *image, VkFormat format,
                                        VkImageAspectFlags flags);
 inline internal void create_texture_image_sampler(void);
@@ -214,15 +187,6 @@ inline internal void create_image(u32 width, u32 height, VkFormat format,
 inline internal VkFormat find_supported_format(void);
 inline internal void create_3d_model(void);
 
-internal OBJModel load_obj_file(Arena *arena, const char *file_path);
-
-// loop functions
-inline internal void draw_frame(void);
-
-// TODO: should check if should call vkDestroy
-// explicitly or should let the os handle the cleanup
-// because most vk resources will be static
-internal void cleanup_renderer(void);
 
 internal VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,

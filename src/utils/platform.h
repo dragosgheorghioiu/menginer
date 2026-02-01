@@ -1,5 +1,5 @@
-#ifndef PLATFORM_H
-#define PLATFORM_H
+#ifndef PLATFORM_H_
+#define PLATFORM_H_
 
 #include <stddef.h>
 #include <stdint.h>

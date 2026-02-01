@@ -119,6 +119,7 @@ internal void setup_renderer(void) {
     }
   }
 
+
   create_surface();
   pick_vulkan_device();
   create_swapchain();
@@ -128,18 +129,31 @@ internal void setup_renderer(void) {
   create_command_pool();
   create_command_buffers();
   create_image_views();
-  create_texture_image();
   create_texture_image_sampler();
-  create_3d_model();
+  // create_texture_image();
+  // NOTE: clean this up
+  // textureImageView = create_image_view(&textureImage, VK_FORMAT_R8G8B8A8_SRGB,
+  //                                      VK_IMAGE_ASPECT_COLOR_BIT);
+  // create_3d_model();
+
+  // TODO: load models at start for now: should be per scene
+  load_obj_file(&global_asset_store,
+                STR_LIT("viking_room"),
+                "src/asset_store/assets/models/viking_room.obj");
+  create_mesh(&global_asset_store, STR_LIT("viking_room"));
+
+  load_texture_file(&global_asset_store, 
+                    STR_LIT("viking_room"), 
+                    "src/asset_store/assets/models/viking_room.png");
+  load_texture(&global_asset_store, STR_LIT("viking_room"));
+
   create_depth_resources();
   create_framebuffers();
   create_vertex_buffer();
   create_index_buffer();
   create_descriptor_pools();
   create_uniform_buffers();
-  // NOTE: clean this up
-  textureImageView = create_image_view(&textureImage, VK_FORMAT_R8G8B8A8_SRGB,
-                                       VK_IMAGE_ASPECT_COLOR_BIT);
+
   create_descriptor_sets();
   create_sync_objects();
 }
@@ -252,6 +266,7 @@ query_swap_chain_support(VkPhysicalDevice device) {
 }
 
 internal void cleanup_renderer(void) {
+  vkDeviceWaitIdle(device);
   for (u32 i = 0; i < swapChainImages.count; ++i) {
     vkDestroySemaphore(device, renderFinishedSemaphores.semaphores[i], NULL);
   }
@@ -994,6 +1009,8 @@ inline internal void create_buffer(u64 size, VkBufferUsageFlags usage,
 }
 
 inline internal void create_vertex_buffer(void) {
+  assert(vertices.count > 0);
+
   u64 buffer_size = sizeof(Vertex) * vertices.count;
 
   VkBuffer staging_buffer;
@@ -1020,6 +1037,7 @@ inline internal void create_vertex_buffer(void) {
 }
 
 inline internal void create_index_buffer(void) {
+  assert(indices.count > 0);
   u64 buffer_size = sizeof(u32) * indices.count;
 
   VkBuffer staging_buffer;
@@ -1235,20 +1253,12 @@ inline internal void create_descriptor_sets(void) {
   }
 }
 
-inline internal void create_texture_image(void) {
-  i32 width    = 0;
-  i32 height   = 0;
-  i32 channels = 0;
+void load_texture(AssetStore *asset_store, String key) {
+  HashMapGetResult hmg_res = hash_map_get(&asset_store->materials, key);
+  assert(hmg_res.found);
 
-  stbi_set_flip_vertically_on_load(1);
-  u8 *pixels = stbi_load("src/assets/models/viking_room.png", &width, &height,
-                         &channels, STBI_rgb_alpha);
-  u64 image_size = width * height * STBI_rgb_alpha;
-
-  if (!pixels) {
-    printf("failed to load texture: %s\n", stbi_failure_reason());
-    return;
-  }
+  Texture *texture = (Texture *)hmg_res.res; 
+  u64 image_size = texture->width * texture->height * STBI_rgb_alpha; 
 
   VkBuffer staging_buffer              = {0};
   VkDeviceMemory staging_buffer_memory = {0};
@@ -1260,12 +1270,10 @@ inline internal void create_texture_image(void) {
 
   void *data = 0;
   vkMapMemory(device, staging_buffer_memory, 0, image_size, 0, &data);
-  memcpy(data, pixels, image_size);
+  memcpy(data, texture->pixels, image_size);
   vkUnmapMemory(device, staging_buffer_memory);
 
-  stbi_image_free(pixels);
-
-  create_image(width, height, VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_TILING_OPTIMAL,
+  create_image(texture->width, texture->height, VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_TILING_OPTIMAL,
                VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &textureImage,
                &textureImageMemory);
@@ -1289,7 +1297,7 @@ inline internal void create_texture_image(void) {
   transition_image_layout(&cb, textureImage, VK_FORMAT_R8G8B8A8_SRGB,
                           VK_IMAGE_LAYOUT_UNDEFINED,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-  copy_buffer_image(&cb, staging_buffer, textureImage, width, height);
+  copy_buffer_image(&cb, staging_buffer, textureImage, texture->width, texture->height);
   transition_image_layout(&cb, textureImage, VK_FORMAT_R8G8B8A8_SRGB,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
@@ -1308,6 +1316,9 @@ inline internal void create_texture_image(void) {
 
   vkDestroyBuffer(device, staging_buffer, NULL);
   vkFreeMemory(device, staging_buffer_memory, NULL);
+
+  textureImageView = create_image_view(&textureImage, VK_FORMAT_R8G8B8A8_SRGB,
+                                       VK_IMAGE_ASPECT_COLOR_BIT);
 }
 
 inline internal void create_image(u32 width, u32 height, VkFormat format,
@@ -1517,179 +1528,15 @@ inline internal void create_depth_resources(void) {
   vkFreeCommandBuffers(device, commandPool, 1, &cb);
 }
 
+void create_mesh(AssetStore *asset_store, String key) {
+  HashMapGetResult hmg_res = hash_map_get(&asset_store->models, key);
+  assert(hmg_res.found);
 
-// NOTE: not final 
-// - does not support comments in the middle of the line
-// - does not support triangulation
-// - does not support line elements
-internal OBJModel load_obj_file(Arena *arena, const char *file_path) {
-  OBJModel parsed_obj = {0};
-
-  FILE *file = fopen((char *)file_path, "rb");
-  if (!file) {
-    os_abort(1);
-  }
-
-  String v_char = STR_LIT("v");
-  String vt_char = STR_LIT("vt");
-  String vn_char = STR_LIT("vn");
-  String vp_char = STR_LIT("vp");
-  String f_char = STR_LIT("f");
-
-  u8 line[256];
-
-  while (fgets((char*)line, sizeof(line), file)) {
-    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
-
-    String line_str   = str_from_cstr((char *)line);
-    StringArray words = str_split_array_words_ws(scratch_arena.arena, &line_str);
-
-    parsed_obj.vertex_count          += str_eq(&words.strs[0], &v_char);
-    parsed_obj.texture_coord_count   += str_eq(&words.strs[0], &vt_char);
-    parsed_obj.normal_count          += str_eq(&words.strs[0], &vn_char);
-    parsed_obj.parameter_space_count += str_eq(&words.strs[0], &vp_char);
-    parsed_obj.face_count            += str_eq(&words.strs[0], &f_char);
-
-    arena_release_scratch(&scratch_arena);
-  }
-
-  parsed_obj.vertices         = arena_push_array(arena, vec4, parsed_obj.vertex_count);
-  parsed_obj.texture_coords   = arena_push_array(arena, vec3, parsed_obj.texture_coord_count);
-  parsed_obj.normals          = arena_push_array(arena, vec3, parsed_obj.normal_count);
-  parsed_obj.parameter_spaces = arena_push_array(arena, vec3, parsed_obj.parameter_space_count);
-  parsed_obj.faces            = arena_push_array(arena, OBJFace, parsed_obj.face_count);
-
-  fseek(file, 0, SEEK_SET);
-  
-  u64 vertices_offset = 0;
-  u64 texture_coords_offset = 0;
-  u64 normals_offset = 0;
-  u64 parameter_spaces_offset = 0;
-  u64 faces_offset = 0;
-
-  while (fgets((char*)line, sizeof(line), file)) {
-    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
-
-    String line_str = str_from_cstr((char *)line);
-    StringArray words = str_split_array_words_ws(scratch_arena.arena, &line_str);
-
-    if (words.count == 0) continue;
-
-    if (str_eq(&words.strs[0], &v_char)) {
-      assert(words.count >= 4);
-
-      vec4 vert = {1.0f, 1.0f, 1.0f, 1.0f};
-
-      for (u32 i = 0; i < words.count - 1; ++i) {
-        vert[i] = str_to_f32(words.strs[i + 1]);
-      }
-
-      for (u32 i = 0; i < 4; ++i) {
-        parsed_obj.vertices[vertices_offset][i] = vert[i];
-      }
-      ++vertices_offset;
-    } else if (str_eq(&words.strs[0], &vt_char)) {
-      assert(words.count < 4);
-
-      vec3 texture_coords = {0.0f, 0.0f, 0.0f};
-
-      for (u32 i = 0; i < words.count - 1; ++i) {
-        texture_coords[i] = str_to_f32(words.strs[i + 1]);
-      }
-
-      for (u32 i = 0; i < 3; ++i) {
-        parsed_obj.texture_coords[texture_coords_offset][i] = texture_coords[i];
-      }
-      ++texture_coords_offset;
-    } else if (str_eq(&words.strs[0], &vn_char)) {
-      assert(words.count == 4);
-
-      vec4 normal = {1.0f, 1.0f, 1.0f};
-
-      for (u32 i = 0; i < words.count - 1; ++i) {
-        normal[i] = str_to_f32(words.strs[i + 1]);
-      }
-
-      for (u32 i = 0; i < 3; ++i) {
-        parsed_obj.normals[normals_offset][i] = normal[i];
-      }
-      ++normals_offset;
-    } else if (str_eq(&words.strs[0], &vp_char)) {
-      assert(words.count < 4);
-
-      vec3 parameter_spaces = {0.0f, 0.0f, 0.0f};
-
-      for (u32 i = 0; i < words.count - 1; ++i) {
-        parameter_spaces[i] = str_to_f32(words.strs[i + 1]);
-      }
-
-      for (u32 i = 0; i < 3; ++i) {
-        parsed_obj.parameter_spaces[parameter_spaces_offset][i] = parameter_spaces[i];
-      }
-      ++parameter_spaces_offset;
-    } else if (str_eq(&words.strs[0], &f_char)) {
-      OBJFace curr_face = {
-        .count = words.count - 1,
-        .verts = arena_push_array(arena, OBJFaceVert, words.count - 1)
-      };
-
-      for (u32 i = 1; i < words.count; ++i) {
-        u32 slash_count = 0;
-        for (u32 j = 0; j < words.strs[i].size; ++j) {
-          if (char_is_slash(words.strs[i].str[j])) ++slash_count;
-        }
-        assert(slash_count <= 2);
-
-        StringArray indices = str_split_array_words(scratch_arena.arena, &words.strs[i], char_is_slash);
-
-        switch (slash_count) {
-        case 0: {
-          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
-        } break;
-        case 1: {
-          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
-          curr_face.verts[i - 1].texture_index     = str_to_i32(indices.strs[1]) - 1;
-        } break;
-        case 2: {
-          assert(indices.count >= 2);
-          curr_face.verts[i - 1].vertex_index      = str_to_i32(indices.strs[0]) - 1;
-          switch (indices.count) {
-          case 2: {
-            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[1]) - 1;
-          } break;
-          case 3: {
-            curr_face.verts[i - 1].texture_index   = str_to_i32(indices.strs[1]) - 1;
-            curr_face.verts[i - 1].normal_index    = str_to_i32(indices.strs[2]) - 1;
-          } break;
-          default: {
-            os_abort(1);
-          }
-          }
-        } break;
-        default: {
-          os_abort(1);
-        }
-        }
-      }
-      parsed_obj.faces[faces_offset] = curr_face;
-      ++faces_offset;
-    }
-
-    arena_release_scratch(&scratch_arena);
-  }
-
-  fclose(file);
-  return parsed_obj;
-}
-
-inline internal void create_3d_model(void) {
-  // TODO: this should be allocated somewhere else
-  // fine for a demo
-  OBJModel obj_model = load_obj_file(meng_vk_arena, "src/assets/models/viking_room.obj");
+  OBJModel *obj_model = (OBJModel*)hmg_res.res;
 
   u64 total_vertices = 0;
-  for (u32 i = 0; i < obj_model.face_count; ++i) {
-    total_vertices += obj_model.faces[i].count;
+  for (u32 i = 0; i < obj_model->face_count; ++i) {
+    total_vertices += obj_model->faces[i].count;
   }
 
   vertices.count = total_vertices;
@@ -1699,8 +1546,8 @@ inline internal void create_3d_model(void) {
   indices.indices  = arena_push_array(meng_vk_arena, u32, total_vertices);
 
   u32 face_offset = 0;
-  for (u32 i = 0; i < obj_model.face_count; ++i) {
-    OBJFace face = obj_model.faces[i];
+  for (u32 i = 0; i < obj_model->face_count; ++i) {
+    OBJFace face = obj_model->faces[i];
 
     for (u32 j = 0; j < face.count; ++j) {
       u64 vertex_index  = face.verts[j].vertex_index;
@@ -1709,13 +1556,13 @@ inline internal void create_3d_model(void) {
 
       vertices.verts[face_offset + j] = (Vertex){
         .pos = {
-          obj_model.vertices[vertex_index][0],
-          obj_model.vertices[vertex_index][1],
-          obj_model.vertices[vertex_index][2],
+          obj_model->vertices[vertex_index][0],
+          obj_model->vertices[vertex_index][1],
+          obj_model->vertices[vertex_index][2],
         },
         .tex_coord = {
-          obj_model.texture_coords[texture_index][0],
-          obj_model.texture_coords[texture_index][1],
+          obj_model->texture_coords[texture_index][0],
+          obj_model->texture_coords[texture_index][1],
         },
         .color = {1.0f, 1.0f, 1.0f}
       };
@@ -1725,4 +1572,8 @@ inline internal void create_3d_model(void) {
 
     face_offset += face.count;
   }
+}
+
+void load_material(String key) {
+
 }
