@@ -48,6 +48,11 @@ int main(void) {
   globalInputEventsAllocator = arena_alloc();
   input_event_queue_init(globalInputEventsAllocator, &globalInputEvents);
 
+  f32 last_frame_time = (f32)precision_timer;
+  glm_mat4_identity(ubo.model);
+  glm_mat4_identity(ubo.view);
+  glm_mat4_identity(ubo.proj);
+
   setup_window();
   setup_global_shader_compiler();
   setup_renderer();

@@ -1156,15 +1156,13 @@ inline internal void create_uniform_buffers(void) {
 }
 
 inline internal void update_uniform_buffer(u32 currentFrame) {
-  UniformBufferObject ubo = {0};
+  f32 curr_frame_time = (f32)os_now_microseconds();
+  f32 dt              = curr_frame_time - last_frame_time;
+  last_frame_time     = curr_frame_time;
 
-  vec3 axis = {0.0f, 0.0f, 1.0f};
-  glm_mat4_identity(ubo.model);
-  glm_mat4_identity(ubo.view);
-  glm_mat4_identity(ubo.proj);
-  u64 elapsed_us  = os_now_microseconds() - precision_timer;
-  f32 elapsed_sec = (f32)elapsed_us / 1000000.0f;
-  f32 angle       = elapsed_sec * glm_rad(45.0f);
+  vec3 axis       = {0.0f, 0.0f, 1.0f};
+  f32 elapsed_sec = dt / 1000000.0f;
+  f32 angle       = obj_direction * elapsed_sec * glm_rad(45.0f);
   glm_rotate(ubo.model, angle, axis);
 
   vec3 eye    = {2.0f, 2.0f, 2.0f};

@@ -1,9 +1,9 @@
 #define MENG_KEY_SPACE              32
-#define MENG_KEY_APOSTROPHE         39  /* ' */
-#define MENG_KEY_COMMA              44  /* , */
-#define MENG_KEY_MINUS              45  /* - */
-#define MENG_KEY_PERIOD             46  /* . */
-#define MENG_KEY_SLASH              47  /* / */
+#define MENG_KEY_APOSTROPHE         39
+#define MENG_KEY_COMMA              44
+#define MENG_KEY_MINUS              45
+#define MENG_KEY_PERIOD             46
+#define MENG_KEY_SLASH              47
 #define MENG_KEY_0                  48
 #define MENG_KEY_1                  49
 #define MENG_KEY_2                  50
@@ -14,8 +14,8 @@
 #define MENG_KEY_7                  55
 #define MENG_KEY_8                  56
 #define MENG_KEY_9                  57
-#define MENG_KEY_SEMICOLON          59  /* ; */
-#define MENG_KEY_EQUAL              61  /* = */
+#define MENG_KEY_SEMICOLON          59
+#define MENG_KEY_EQUAL              61
 #define MENG_KEY_A                  65
 #define MENG_KEY_B                  66
 #define MENG_KEY_C                  67
@@ -42,14 +42,13 @@
 #define MENG_KEY_X                  88
 #define MENG_KEY_Y                  89
 #define MENG_KEY_Z                  90
-#define MENG_KEY_LEFT_BRACKET       91  /* [ */
-#define MENG_KEY_BACKSLASH          92  /* \ */
-#define MENG_KEY_RIGHT_BRACKET      93  /* ] */
-#define MENG_KEY_GRAVE_ACCENT       96  /* ` */
-#define MENG_KEY_WORLD_1            161 /* non-US #1 */
-#define MENG_KEY_WORLD_2            162 /* non-US #2 */
+#define MENG_KEY_LEFT_BRACKET       91  
+#define MENG_KEY_BACKSLASH          92  
+#define MENG_KEY_RIGHT_BRACKET      93  
+#define MENG_KEY_GRAVE_ACCENT       96  
+#define MENG_KEY_WORLD_1            161
+#define MENG_KEY_WORLD_2            162
 
-/* FunctMENGkeys */
 #define MENG_KEY_ESCAPE             256
 #define MENG_KEY_ENTER              257
 #define MENG_KEY_TAB                258

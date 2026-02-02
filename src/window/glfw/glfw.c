@@ -13,7 +13,7 @@ void setup_window(void) {
 
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 
-  mainWindow.window = glfwCreateWindow(1920, 1080, "menginer", NULL, NULL);
+  mainWindow.window = glfwCreateWindow(1280, 720, "menginer", NULL, NULL);
   if (!mainWindow.window) {
     glfwTerminate();
     os_abort(1);
@@ -36,12 +36,13 @@ void key_callback(GLFWwindow *window, int key, int scancode, int action,
   UNUSED(scancode);
   UNUSED(mods);
 
-  globalInputEvents.events[globalInputEvents.count++] = (InputState){
-      .state    = action == GLFW_PRESS,
-      .key_code = key,
-  };
-
-  globalInputEvents.count = globalInputEvents.count % globalInputEvents.cap;
+  if (globalInputEvents.count < globalInputEvents.cap) {
+      
+      globalInputEvents.events[globalInputEvents.count++] = (InputEvent){
+          .state    = (action != GLFW_RELEASE), 
+          .key_code = key,
+      };
+  }
 }
 
 void close_window(void) { windowShouldClose = 1; }
