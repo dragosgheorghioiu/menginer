@@ -17,40 +17,48 @@
 #undef XXH_INLINE_ALL
 #undef XXH_STATIC_LINKING_ONLY
 
-
-#include "utils/hash_map.h"
+#include "asset_store/asset_store.h"
+#include "renderer/renderer.h"
+#include "renderer/vertex/vertex.h"
+#include "shader_manager/shader_manager.h"
 #include "utils/arena.h"
+#include "utils/hash_map.h"
 #include "utils/os.h"
 #include "utils/platform.h"
 #include "utils/strings.h"
-#include "asset_store/asset_store.h"
-#include "window/glfw.h"
-#include "shader_manager/shader_manager.h"
-#include "renderer/renderer.h"
-#include "renderer/vertex/vertex.h"
+#include "window/input.h"
+#include "window/window.h"
 
-
-#include "utils/hash_map.c"
-#include "utils/arena.c"
-#include "utils/strings.c"
 #include "asset_store/asset_store.c"
-#include "window/glfw.c"
-#include "shader_manager/shader_manager.c"
 #include "renderer/renderer.c"
 #include "renderer/vertex/vertex.c"
-
+#include "shader_manager/shader_manager.c"
+#include "utils/arena.c"
+#include "utils/hash_map.c"
+#include "utils/strings.c"
+#include "window/input.c"
+#include "window/window.c"
 
 int main(void) {
   os_init();
 
-  global_asset_store_allocator = arena_alloc();
-  global_asset_store = asset_store_init(global_asset_store_allocator);
+  globalAssetStoreAllocator = arena_alloc();
+  asset_store_init(globalAssetStoreAllocator, &globalAssetStore);
+
+  globalInputEventsAllocator = arena_alloc();
+  input_event_queue_init(globalInputEventsAllocator, &globalInputEvents);
 
   setup_window();
   setup_global_shader_compiler();
   setup_renderer();
 
-  loop_window();
+  for (; !windowShouldClose;) {
+    glfwPollEvents();
+    process_input();
+    // TODO: later when working on engine stuff
+    // update();
+    draw_frame();
+  }
 
   cleanup_renderer();
   cleanup_global_shader_compiler();

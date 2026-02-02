@@ -7,13 +7,13 @@
 #include "../../utils/arena.h"
 #include "../../utils/os.h"
 #include "../../utils/strings.h"
-#include "../../window/glfw.h"
+#include "../../window/window.h"
 #include "vulkan/vulkan_core.h"
 
 #include <stdio.h>
 #include <string.h>
 
-internal void setup_renderer(void) {
+void setup_renderer(void) {
   meng_vk_arena = arena_alloc();
 
   if (volkInitialize() != VK_SUCCESS) {
@@ -119,7 +119,6 @@ internal void setup_renderer(void) {
     }
   }
 
-
   create_surface();
   pick_vulkan_device();
   create_swapchain();
@@ -128,24 +127,23 @@ internal void setup_renderer(void) {
   create_graphics_pipeline();
   create_command_pool();
   create_command_buffers();
-  create_image_views();
+  create_swapchain_image_views();
   create_texture_image_sampler();
   // create_texture_image();
   // NOTE: clean this up
-  // textureImageView = create_image_view(&textureImage, VK_FORMAT_R8G8B8A8_SRGB,
+  // textureImageView = create_image_view(&textureImage,
+  // VK_FORMAT_R8G8B8A8_SRGB,
   //                                      VK_IMAGE_ASPECT_COLOR_BIT);
   // create_3d_model();
 
   // TODO: load models at start for now: should be per scene
-  load_obj_file(&global_asset_store,
-                STR_LIT("viking_room"),
+  load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
                 "src/asset_store/assets/models/viking_room.obj");
-  create_mesh(&global_asset_store, STR_LIT("viking_room"));
+  create_mesh(&globalAssetStore, STR_LIT("viking_room"));
 
-  load_texture_file(&global_asset_store, 
-                    STR_LIT("viking_room"), 
+  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
                     "src/asset_store/assets/models/viking_room.png");
-  load_texture(&global_asset_store, STR_LIT("viking_room"));
+  create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
 
   create_depth_resources();
   create_framebuffers();
@@ -187,15 +185,14 @@ internal inline void create_swapchain(void) {
   if (scsd.capabilities.currentExtent.width != UINT32_MAX) {
     swap_extent = scsd.capabilities.currentExtent;
   } else {
-    i32 width = 0, height = 0;
-    glfwGetFramebufferSize(window, &width, &height);
-
     VkExtent2D min_extent = scsd.capabilities.minImageExtent;
     VkExtent2D max_extent = scsd.capabilities.maxImageExtent;
 
     swap_extent = (VkExtent2D){
-        .width  = CLAMP(min_extent.width, (u32)width, max_extent.width),
-        .height = CLAMP(min_extent.height, (u32)height, max_extent.height),
+        .width =
+            CLAMP(min_extent.width, (u32)mainWindow.width, max_extent.width),
+        .height =
+            CLAMP(min_extent.height, (u32)mainWindow.height, max_extent.height),
     };
   }
 
@@ -265,7 +262,7 @@ query_swap_chain_support(VkPhysicalDevice device) {
   return scsd;
 }
 
-internal void cleanup_renderer(void) {
+void cleanup_renderer(void) {
   vkDeviceWaitIdle(device);
   for (u32 i = 0; i < swapChainImages.count; ++i) {
     vkDestroySemaphore(device, renderFinishedSemaphores.semaphores[i], NULL);
@@ -435,7 +432,13 @@ find_graphics_qf_index(VkPhysicalDevice *device) {
 }
 
 internal inline void create_surface(void) {
-  if (glfwCreateWindowSurface(instance, window, NULL, &surface) != VK_SUCCESS) {
+  if (mainWindow.type == GLFW) {
+    if (glfwCreateWindowSurface(instance, mainWindow.window, NULL, &surface) !=
+        VK_SUCCESS) {
+      os_abort(1);
+    }
+  } else {
+    puts("unsupported window type\n");
     os_abort(1);
   }
 }
@@ -488,7 +491,7 @@ debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
   return VK_FALSE;
 }
 
-inline internal void create_image_views(void) {
+inline internal void create_swapchain_image_views(void) {
   swapChainImageViews.views =
       arena_push_array(meng_vk_arena, VkImageView, swapChainImages.count);
   swapChainImageViews.count = swapChainImages.count;
@@ -879,7 +882,7 @@ inline internal void create_sync_objects(void) {
   }
 }
 
-inline internal void draw_frame(void) {
+void draw_frame(void) {
   vkWaitForFences(device, 1, &inFlightFences[currentFrame], 1, UINT64_MAX);
 
   u32 image_index = 0;
@@ -944,12 +947,11 @@ inline internal void draw_frame(void) {
 }
 
 inline internal void recreate_swapchain(void) {
-  i32 width = 0, height = 0;
-  glfwGetFramebufferSize(window, &width, &height);
+  BufferSize bs = query_window_framebuffer_size();
 
-  while (width == 0 || height == 0) {
-    glfwGetFramebufferSize(window, &width, &height);
-    glfwWaitEvents();
+  while (bs.width == 0 || bs.height == 0) {
+    bs = query_window_framebuffer_size();
+    wait_for_window_events();
   }
 
   vkDeviceWaitIdle(device);
@@ -957,7 +959,7 @@ inline internal void recreate_swapchain(void) {
   cleanup_swapchain();
 
   create_swapchain();
-  create_image_views();
+  create_swapchain_image_views();
   create_depth_resources();
   create_framebuffers();
 }
@@ -1253,12 +1255,12 @@ inline internal void create_descriptor_sets(void) {
   }
 }
 
-void load_texture(AssetStore *asset_store, String key) {
+void create_texture_from_asset(AssetStore *asset_store, String key) {
   HashMapGetResult hmg_res = hash_map_get(&asset_store->materials, key);
   assert(hmg_res.found);
 
-  Texture *texture = (Texture *)hmg_res.res; 
-  u64 image_size = texture->width * texture->height * STBI_rgb_alpha; 
+  Texture *texture = (Texture *)hmg_res.res;
+  u64 image_size   = texture->width * texture->height * STBI_rgb_alpha;
 
   VkBuffer staging_buffer              = {0};
   VkDeviceMemory staging_buffer_memory = {0};
@@ -1273,7 +1275,8 @@ void load_texture(AssetStore *asset_store, String key) {
   memcpy(data, texture->pixels, image_size);
   vkUnmapMemory(device, staging_buffer_memory);
 
-  create_image(texture->width, texture->height, VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_TILING_OPTIMAL,
+  create_image(texture->width, texture->height, VK_FORMAT_R8G8B8A8_SRGB,
+               VK_IMAGE_TILING_OPTIMAL,
                VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &textureImage,
                &textureImageMemory);
@@ -1297,7 +1300,8 @@ void load_texture(AssetStore *asset_store, String key) {
   transition_image_layout(&cb, textureImage, VK_FORMAT_R8G8B8A8_SRGB,
                           VK_IMAGE_LAYOUT_UNDEFINED,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-  copy_buffer_image(&cb, staging_buffer, textureImage, texture->width, texture->height);
+  copy_buffer_image(&cb, staging_buffer, textureImage, texture->width,
+                    texture->height);
   transition_image_layout(&cb, textureImage, VK_FORMAT_R8G8B8A8_SRGB,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
@@ -1532,7 +1536,7 @@ void create_mesh(AssetStore *asset_store, String key) {
   HashMapGetResult hmg_res = hash_map_get(&asset_store->models, key);
   assert(hmg_res.found);
 
-  OBJModel *obj_model = (OBJModel*)hmg_res.res;
+  OBJModel *obj_model = (OBJModel *)hmg_res.res;
 
   u64 total_vertices = 0;
   for (u32 i = 0; i < obj_model->face_count; ++i) {
@@ -1542,8 +1546,8 @@ void create_mesh(AssetStore *asset_store, String key) {
   vertices.count = total_vertices;
   vertices.verts = arena_push_array(meng_vk_arena, Vertex, total_vertices);
 
-  indices.count  = total_vertices;
-  indices.indices  = arena_push_array(meng_vk_arena, u32, total_vertices);
+  indices.count   = total_vertices;
+  indices.indices = arena_push_array(meng_vk_arena, u32, total_vertices);
 
   u32 face_offset = 0;
   for (u32 i = 0; i < obj_model->face_count; ++i) {
@@ -1554,18 +1558,19 @@ void create_mesh(AssetStore *asset_store, String key) {
       u64 normal_index  = face.verts[j].normal_index;
       u64 texture_index = face.verts[j].texture_index;
 
-      vertices.verts[face_offset + j] = (Vertex){
-        .pos = {
-          obj_model->vertices[vertex_index][0],
-          obj_model->vertices[vertex_index][1],
-          obj_model->vertices[vertex_index][2],
-        },
-        .tex_coord = {
-          obj_model->texture_coords[texture_index][0],
-          obj_model->texture_coords[texture_index][1],
-        },
-        .color = {1.0f, 1.0f, 1.0f}
-      };
+      vertices.verts[face_offset + j] =
+          (Vertex){.pos =
+                       {
+                           obj_model->vertices[vertex_index][0],
+                           obj_model->vertices[vertex_index][1],
+                           obj_model->vertices[vertex_index][2],
+                       },
+                   .tex_coord =
+                       {
+                           obj_model->texture_coords[texture_index][0],
+                           obj_model->texture_coords[texture_index][1],
+                       },
+                   .color = {1.0f, 1.0f, 1.0f}};
 
       indices.indices[face_offset + j] = face_offset + j;
     }
@@ -1574,6 +1579,4 @@ void create_mesh(AssetStore *asset_store, String key) {
   }
 }
 
-void load_material(String key) {
-
-}
+void load_material(String key) {}

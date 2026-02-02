@@ -1,7 +1,6 @@
 #ifndef RENDERER_VULKAN_H_
 #define RENDERER_VULKAN_H_
 
-#include "../renderer.h"
 #include "../../utils/arena.h"
 #include "../../utils/platform.h"
 
@@ -73,7 +72,6 @@ struct Indices {
 };
 global_variable Indices indices;
 
-
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
 global_variable Arena *meng_vk_arena;
@@ -141,7 +139,7 @@ query_swap_chain_support(VkPhysicalDevice device);
 inline internal void create_swapchain(void);
 inline internal QueueFamilyIndex
 find_graphics_qf_index(VkPhysicalDevice *device);
-inline internal void create_image_views(void);
+inline internal void create_swapchain_image_views(void);
 inline internal void create_render_pass(void);
 inline internal void create_graphics_pipeline(void);
 inline internal void create_framebuffers(void);
@@ -175,22 +173,34 @@ inline internal void create_layout_binding(void);
 inline internal void create_descriptor_pools(void);
 inline internal void create_descriptor_sets(void);
 inline internal void update_uniform_buffer(u32 currentFrame);
-inline internal void load_texture(AssetStore *asset_store, String key);
+inline internal void create_texture_image(void);
 inline internal VkImageView create_image_view(VkImage *image, VkFormat format,
-                                       VkImageAspectFlags flags);
+                                              VkImageAspectFlags flags);
 inline internal void create_texture_image_sampler(void);
 inline internal void create_depth_resources(void);
 inline internal void create_image(u32 width, u32 height, VkFormat format,
                                   VkImageTiling tiling, VkImageUsageFlags usage,
                                   VkMemoryPropertyFlags properties,
                                   VkImage *img, VkDeviceMemory *img_mem);
-inline internal VkFormat find_supported_format(void);
-inline internal void create_3d_model(void);
 
+inline internal VkFormat find_supported_format(void);
+
+
+// loop functions
+void draw_frame(void);
 
 internal VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
     VkDebugUtilsMessageTypeFlagsEXT messageType,
     const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData, void *pUserData);
+
+
+void create_mesh(AssetStore *asset_store, String key);
+void create_texture_from_asset(AssetStore *asset_store, String key);
+
+// TODO: should check if should call vkDestroy
+// explicitly or should let the os handle the cleanup
+// because most vk resources will be static
+void cleanup_renderer(void);
 
 #endif // RENDERER_VULKAN_H_

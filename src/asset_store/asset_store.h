@@ -1,7 +1,8 @@
 #ifndef ASSET_STORE_MENG_
 #define ASSET_STORE_MENG_
 
-#include "utils/platform.h"
+#include "../utils/platform.h"
+#include "../utils/hash_map.h"
 
 typedef struct Texture Texture;
 struct Texture {
@@ -52,10 +53,10 @@ struct AssetStore {
 
 
 // NOTE: should have asset store that is used per scene instead of this one
-global_variable AssetStore global_asset_store;
-global_variable Arena *global_asset_store_allocator;
+global_variable AssetStore globalAssetStore;
+global_variable Arena *globalAssetStoreAllocator;
 
-internal AssetStore asset_store_init(Arena *arena);
+internal void asset_store_init(Arena *arena, AssetStore* asset_store);
 internal void load_obj_file(AssetStore *asset_store, String key, const char *file_path);
 internal void load_texture_file(AssetStore *asset_store, String key, const char *file_path);
 

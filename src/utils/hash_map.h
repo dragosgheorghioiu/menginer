@@ -42,7 +42,6 @@ HashMap *hash_map_init(Arena *arena, u64 cap);
 b32 hash_map_set(HashMap *hm, String key, void *value);
 
 HashMapGetResult hash_map_get(HashMap *hm, String key);
-#define hash_map_get_typed_value(hm, key, T) ((T)(hash_map_get(hm, key).res))
 
 b32 hash_map_delete(HashMap *hm, String key);
 
