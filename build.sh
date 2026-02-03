@@ -83,7 +83,7 @@ case "$(uname -s)" in
       "
       ;;
     Linux)
-      SHADERC_DYN_LIB="libshaderc_shared.1.so"
+      SHADERC_DYN_LIB="libshaderc_shared.so.1"
       LDFLAGS="
            -Wl,-rpath,'\$ORIGIN'                                                      \
            -lm -ldl -lpthread -lshaderc                                               \
@@ -128,7 +128,7 @@ esac
 # build engine
 # -------------------------
 mkdir -p "bin/$1"
-cc $CFLAGS src/main.c \
+clang $CFLAGS src/main.c \
   $SHADERC_DYN_LIB_BUILD \
   $GLFW_LIB \
   $LDFLAGS \

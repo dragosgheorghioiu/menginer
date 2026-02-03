@@ -33,7 +33,7 @@ internal void os_memset_zero(void *ptr, u64 size) { memset(ptr, 0, size); }
 
 internal void os_abort(i32 exit_code) { exit(exit_code); }
 
-internal u64 os_get_page_size() {
+internal u64 os_get_page_size(void) {
   i64 size = sysconf(_SC_PAGESIZE);
   if (size <= 0) {
     // TODO: logging
