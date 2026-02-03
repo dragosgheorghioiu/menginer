@@ -10,30 +10,34 @@ internal void input_event_queue_init(Arena *arena, InputEvents *input_events) {
 }
 
 void process_input(void) {
-  for (u32 i = 0; i <  INPUT_STATE_SIZE; ++i) {
+  for (u32 i = 0; i < MENG_KEY_COUNT; ++i) {
     newInput[i] = oldInput[i];
   }
 
+  // parse input events
   for (u32 i = 0; i < globalInputEvents.count; ++i) {
-    InputEvent ie = globalInputEvents.events[i];
-    if (ie.state && ie.key_code == MENG_KEY_ESCAPE) {
-      close_window();
-    } else if (ie.key_code == MENG_KEY_A) {
-      newInput[0].is_down = ie.state;
-    } else if (ie.key_code == MENG_KEY_D) {
-      newInput[1].is_down = ie.state;
-    }
+    InputEvent ie                 = globalInputEvents.events[i];
+    newInput[ie.key_code].is_down = ie.state;
   }
+  // reset event count
   globalInputEvents.count = 0;
 
-  if (newInput[0].is_down) {
-    obj_direction = 5.0f;
-  } else if (newInput[1].is_down) {
-    obj_direction = -5.0f;
-  } else {
-    obj_direction = 0.0f;
+  for (u32 i = 0; i < MENG_KEY_COUNT; ++i) {
+    if (i == MENG_KEY_ESCAPE && newInput[i].is_down) {
+      close_window();
+    }
+    if (TAPPED(i, MENG_KEY_A)) {
+      puts("helloA");
+    }
+    if (PRESSED(i, MENG_KEY_B)) {
+      puts("helloB");
+    }
+    if (HOLD(i, MENG_KEY_C)) {
+      puts("helloC");
+    }
   }
 
+  // swap buffers
   InputState *temp = newInput;
   newInput         = oldInput;
   oldInput         = temp;

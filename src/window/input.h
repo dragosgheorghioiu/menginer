@@ -1,8 +1,7 @@
 #ifndef INPUT_MENG_
 #define INPUT_MENG_
 
-#define DOWN 0
-#define UP 1
+#include "keymapping.h"
 
 #define EVENT_CAP 32
 
@@ -24,10 +23,7 @@ struct InputState {
   b32 is_down;
 };
 
-// TODO: three keys for now
-// maybe should make this size variable instead of fixed and configurable from file
-#define INPUT_STATE_SIZE 3
-typedef InputState Input[INPUT_STATE_SIZE];
+typedef InputState Input[MENG_KEY_COUNT];
 
 global_variable Input inputStates[2];
 global_variable InputState *newInput = inputStates[0];
@@ -41,5 +37,9 @@ global_variable f32 last_frame_time;
 global_variable UniformBufferObject ubo;
 
 internal void input_event_queue_init(Arena *arena, InputEvents *input_events);
+
+#define TAPPED(i, key) ((i) == (key) && (newInput[i].is_down) && !(oldInput[i].is_down))
+#define HOLD(i, key) ((i) == (key) && (newInput[i].is_down) && (oldInput[i].is_down))
+#define PRESSED(i, key) ((i) == (key) && (newInput[i].is_down) && (oldInput[i].is_down))
 
 #endif // INPUT_MENG_

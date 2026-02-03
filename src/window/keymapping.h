@@ -1,126 +1,129 @@
-#define MENG_KEY_SPACE              32
-#define MENG_KEY_APOSTROPHE         39
-#define MENG_KEY_COMMA              44
-#define MENG_KEY_MINUS              45
-#define MENG_KEY_PERIOD             46
-#define MENG_KEY_SLASH              47
-#define MENG_KEY_0                  48
-#define MENG_KEY_1                  49
-#define MENG_KEY_2                  50
-#define MENG_KEY_3                  51
-#define MENG_KEY_4                  52
-#define MENG_KEY_5                  53
-#define MENG_KEY_6                  54
-#define MENG_KEY_7                  55
-#define MENG_KEY_8                  56
-#define MENG_KEY_9                  57
-#define MENG_KEY_SEMICOLON          59
-#define MENG_KEY_EQUAL              61
-#define MENG_KEY_A                  65
-#define MENG_KEY_B                  66
-#define MENG_KEY_C                  67
-#define MENG_KEY_D                  68
-#define MENG_KEY_E                  69
-#define MENG_KEY_F                  70
-#define MENG_KEY_G                  71
-#define MENG_KEY_H                  72
-#define MENG_KEY_I                  73
-#define MENG_KEY_J                  74
-#define MENG_KEY_K                  75
-#define MENG_KEY_L                  76
-#define MENG_KEY_M                  77
-#define MENG_KEY_N                  78
-#define MENG_KEY_O                  79
-#define MENG_KEY_P                  80
-#define MENG_KEY_Q                  81
-#define MENG_KEY_R                  82
-#define MENG_KEY_S                  83
-#define MENG_KEY_T                  84
-#define MENG_KEY_U                  85
-#define MENG_KEY_V                  86
-#define MENG_KEY_W                  87
-#define MENG_KEY_X                  88
-#define MENG_KEY_Y                  89
-#define MENG_KEY_Z                  90
-#define MENG_KEY_LEFT_BRACKET       91  
-#define MENG_KEY_BACKSLASH          92  
-#define MENG_KEY_RIGHT_BRACKET      93  
-#define MENG_KEY_GRAVE_ACCENT       96  
-#define MENG_KEY_WORLD_1            161
-#define MENG_KEY_WORLD_2            162
+#ifndef MENG_KEY_MAPPING_
+#define MENG_KEY_MAPPING_
 
-#define MENG_KEY_ESCAPE             256
-#define MENG_KEY_ENTER              257
-#define MENG_KEY_TAB                258
-#define MENG_KEY_BACKSPACE          259
-#define MENG_KEY_INSERT             260
-#define MENG_KEY_DELETE             261
-#define MENG_KEY_RIGHT              262
-#define MENG_KEY_LEFT               263
-#define MENG_KEY_DOWN               264
-#define MENG_KEY_UP                 265
-#define MENG_KEY_PAGE_UP            266
-#define MENG_KEY_PAGE_DOWN          267
-#define MENG_KEY_HOME               268
-#define MENG_KEY_END                269
-#define MENG_KEY_CAPS_LOCK          280
-#define MENG_KEY_SCROLL_LOCK        281
-#define MENG_KEY_NUM_LOCK           282
-#define MENG_KEY_PRINT_SCREEN       283
-#define MENG_KEY_PAUSE              284
-#define MENG_KEY_F1                 290
-#define MENG_KEY_F2                 291
-#define MENG_KEY_F3                 292
-#define MENG_KEY_F4                 293
-#define MENG_KEY_F5                 294
-#define MENG_KEY_F6                 295
-#define MENG_KEY_F7                 296
-#define MENG_KEY_F8                 297
-#define MENG_KEY_F9                 298
-#define MENG_KEY_F10                299
-#define MENG_KEY_F11                300
-#define MENG_KEY_F12                301
-#define MENG_KEY_F13                302
-#define MENG_KEY_F14                303
-#define MENG_KEY_F15                304
-#define MENG_KEY_F16                305
-#define MENG_KEY_F17                306
-#define MENG_KEY_F18                307
-#define MENG_KEY_F19                308
-#define MENG_KEY_F20                309
-#define MENG_KEY_F21                310
-#define MENG_KEY_F22                311
-#define MENG_KEY_F23                312
-#define MENG_KEY_F24                313
-#define MENG_KEY_F25                314
-#define MENG_KEY_KP_0               320
-#define MENG_KEY_KP_1               321
-#define MENG_KEY_KP_2               322
-#define MENG_KEY_KP_3               323
-#define MENG_KEY_KP_4               324
-#define MENG_KEY_KP_5               325
-#define MENG_KEY_KP_6               326
-#define MENG_KEY_KP_7               327
-#define MENG_KEY_KP_8               328
-#define MENG_KEY_KP_9               329
-#define MENG_KEY_KP_DECIMAL         330
-#define MENG_KEY_KP_DIVIDE          331
-#define MENG_KEY_KP_MULTIPLY        332
-#define MENG_KEY_KP_SUBTRACT        333
-#define MENG_KEY_KP_ADD             334
-#define MENG_KEY_KP_ENTER           335
-#define MENG_KEY_KP_EQUAL           336
-#define MENG_KEY_LEFT_SHIFT         340
-#define MENG_KEY_LEFT_CONTROL       341
-#define MENG_KEY_LEFT_ALT           342
-#define MENG_KEY_LEFT_SUPER         343
-#define MENG_KEY_RIGHT_SHIFT        344
-#define MENG_KEY_RIGHT_CONTROL      345
-#define MENG_KEY_RIGHT_ALT          346
-#define MENG_KEY_RIGHT_SUPER        347
-#define MENG_KEY_MENU               348
+enum KEYMAPPING {
+  MENG_KEY_SPACE,
+  MENG_KEY_APOSTROPHE,
+  MENG_KEY_COMMA,
+  MENG_KEY_MINUS,
+  MENG_KEY_PERIOD,
+  MENG_KEY_SLASH,
+  MENG_KEY_0,
+  MENG_KEY_1,
+  MENG_KEY_2,
+  MENG_KEY_3,
+  MENG_KEY_4,
+  MENG_KEY_5,
+  MENG_KEY_6,
+  MENG_KEY_7,
+  MENG_KEY_8,
+  MENG_KEY_9,
+  MENG_KEY_SEMICOLON,
+  MENG_KEY_EQUAL,
+  MENG_KEY_A,
+  MENG_KEY_B,
+  MENG_KEY_C,
+  MENG_KEY_D,
+  MENG_KEY_E,
+  MENG_KEY_F,
+  MENG_KEY_G,
+  MENG_KEY_H,
+  MENG_KEY_I,
+  MENG_KEY_J,
+  MENG_KEY_K,
+  MENG_KEY_L,
+  MENG_KEY_M,
+  MENG_KEY_N,
+  MENG_KEY_O,
+  MENG_KEY_P,
+  MENG_KEY_Q,
+  MENG_KEY_R,
+  MENG_KEY_S,
+  MENG_KEY_T,
+  MENG_KEY_U,
+  MENG_KEY_V,
+  MENG_KEY_W,
+  MENG_KEY_X,
+  MENG_KEY_Y,
+  MENG_KEY_Z,
+  MENG_KEY_LEFT_BRACKET,
+  MENG_KEY_BACKSLASH,
+  MENG_KEY_RIGHT_BRACKET,
+  MENG_KEY_GRAVE_ACCENT,
+  MENG_KEY_WORLD_1,
+  MENG_KEY_WORLD_2,
+  MENG_KEY_ESCAPE,
+  MENG_KEY_ENTER,
+  MENG_KEY_TAB,
+  MENG_KEY_BACKSPACE,
+  MENG_KEY_INSERT,
+  MENG_KEY_DELETE,
+  MENG_KEY_RIGHT,
+  MENG_KEY_LEFT,
+  MENG_KEY_DOWN,
+  MENG_KEY_UP,
+  MENG_KEY_PAGE_UP,
+  MENG_KEY_PAGE_DOWN,
+  MENG_KEY_HOME,
+  MENG_KEY_END,
+  MENG_KEY_CAPS_LOCK,
+  MENG_KEY_SCROLL_LOCK,
+  MENG_KEY_NUM_LOCK,
+  MENG_KEY_PRINT_SCREEN,
+  MENG_KEY_PAUSE,
+  MENG_KEY_F1,
+  MENG_KEY_F2,
+  MENG_KEY_F3,
+  MENG_KEY_F4,
+  MENG_KEY_F5,
+  MENG_KEY_F6,
+  MENG_KEY_F7,
+  MENG_KEY_F8,
+  MENG_KEY_F9,
+  MENG_KEY_F10,
+  MENG_KEY_F11,
+  MENG_KEY_F12,
+  MENG_KEY_F13,
+  MENG_KEY_F14,
+  MENG_KEY_F15,
+  MENG_KEY_F16,
+  MENG_KEY_F17,
+  MENG_KEY_F18,
+  MENG_KEY_F19,
+  MENG_KEY_F20,
+  MENG_KEY_F21,
+  MENG_KEY_F22,
+  MENG_KEY_F23,
+  MENG_KEY_F24,
+  MENG_KEY_F25,
+  MENG_KEY_KP_0,
+  MENG_KEY_KP_1,
+  MENG_KEY_KP_2,
+  MENG_KEY_KP_3,
+  MENG_KEY_KP_4,
+  MENG_KEY_KP_5,
+  MENG_KEY_KP_6,
+  MENG_KEY_KP_7,
+  MENG_KEY_KP_8,
+  MENG_KEY_KP_9,
+  MENG_KEY_KP_DECIMAL,
+  MENG_KEY_KP_DIVIDE,
+  MENG_KEY_KP_MULTIPLY,
+  MENG_KEY_KP_SUBTRACT,
+  MENG_KEY_KP_ADD,
+  MENG_KEY_KP_ENTER,
+  MENG_KEY_KP_EQUAL,
+  MENG_KEY_LEFT_SHIFT,
+  MENG_KEY_LEFT_CONTROL,
+  MENG_KEY_LEFT_ALT,
+  MENG_KEY_LEFT_SUPER,
+  MENG_KEY_RIGHT_SHIFT,
+  MENG_KEY_RIGHT_CONTROL,
+  MENG_KEY_RIGHT_ALT,
+  MENG_KEY_RIGHT_SUPER,
+  MENG_KEY_MENU,
+  MENG_KEY_COUNT
+};
 
-#define GLFW_KEY_LAST               GLFW_KEY_MENU
-
-
+#endif // MENG_KEY_MAPPING_
 

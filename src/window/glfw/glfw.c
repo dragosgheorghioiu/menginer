@@ -3,6 +3,7 @@
 
 #include "../../renderer/renderer.h"
 #include "../../utils/os.h"
+#include "glfw_key_code_map.h"
 
 void setup_window(void) {
   // initialize glfw
@@ -40,7 +41,7 @@ void key_callback(GLFWwindow *window, int key, int scancode, int action,
       
       globalInputEvents.events[globalInputEvents.count++] = (InputEvent){
           .state    = (action != GLFW_RELEASE), 
-          .key_code = key,
+          .key_code = GLFW_KEY_CODE_MAPPING[key],
       };
   }
 }
