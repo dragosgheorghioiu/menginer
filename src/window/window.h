@@ -5,11 +5,11 @@ enum WINDOW_API_TYPE { GLFW };
 
 typedef struct MainWindow MainWindow;
 struct MainWindow {
-  enum WINDOW_API_TYPE type;
   void *window;
 
   u32 width;
   u32 height;
+  enum WINDOW_API_TYPE type;
 };
 
 typedef struct BufferSize BufferSize;

@@ -18,6 +18,7 @@
 #undef XXH_STATIC_LINKING_ONLY
 
 #include "asset_store/asset_store.h"
+#include "renderer/camera/camera.h"
 #include "renderer/renderer.h"
 #include "renderer/vertex/vertex.h"
 #include "shader_manager/shader_manager.h"
@@ -30,6 +31,7 @@
 #include "window/window.h"
 
 #include "asset_store/asset_store.c"
+#include "renderer/camera/camera.c"
 #include "renderer/renderer.c"
 #include "renderer/vertex/vertex.c"
 #include "shader_manager/shader_manager.c"
@@ -49,9 +51,7 @@ int main(void) {
   input_event_queue_init(globalInputEventsAllocator, &globalInputEvents);
 
   f32 last_frame_time = (f32)precision_timer;
-  glm_mat4_identity(ubo.model);
-  glm_mat4_identity(ubo.view);
-  glm_mat4_identity(ubo.proj);
+
 
   setup_window();
   setup_global_shader_compiler();

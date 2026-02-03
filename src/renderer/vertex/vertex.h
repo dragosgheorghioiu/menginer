@@ -22,12 +22,11 @@ struct AttributeDescriptions {
 typedef struct UniformBufferObject UniformBufferObject;
 struct UniformBufferObject {
   mat4 model;
-  mat4 view;
-  mat4 proj;
+  mat4 proj_view;
 };
 
 internal VkVertexInputBindingDescription get_binding_description(void);
 internal AttributeDescriptions get_attribute_descriptions(void);
-
+internal u64 vertex_gen_hash(Vertex *vert);
 
 #endif // MENG_VERTEX_H

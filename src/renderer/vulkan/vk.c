@@ -129,12 +129,6 @@ void setup_renderer(void) {
   create_command_buffers();
   create_swapchain_image_views();
   create_texture_image_sampler();
-  // create_texture_image();
-  // NOTE: clean this up
-  // textureImageView = create_image_view(&textureImage,
-  // VK_FORMAT_R8G8B8A8_SRGB,
-  //                                      VK_IMAGE_ASPECT_COLOR_BIT);
-  // create_3d_model();
 
   // TODO: load models at start for now: should be per scene
   load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
@@ -154,6 +148,16 @@ void setup_renderer(void) {
 
   create_descriptor_sets();
   create_sync_objects();
+
+  camera_set_persp_proj(&globalCamera, glm_rad(50.0f),
+                        swapChainExtent.width / (f32)swapChainExtent.height,
+                        0.1f, 10.0f);
+  camera_set_view_direction(&globalCamera, (vec3){1.0f, 0.0f, 0.0f},
+                            (vec3){0.0f, 0.0f, 2.5f},
+                            (vec3){0.0f, -1.0f, 0.0f});
+
+  glm_mat4_mul(globalCamera.projection_matrix, globalCamera.view_matrix,
+               ubo.proj_view);
 }
 
 internal inline void create_swapchain(void) {
@@ -1160,20 +1164,10 @@ inline internal void update_uniform_buffer(u32 currentFrame) {
   f32 dt              = curr_frame_time - last_frame_time;
   last_frame_time     = curr_frame_time;
 
-  vec3 axis       = {0.0f, 0.0f, 1.0f};
-  f32 elapsed_sec = dt / 1000000.0f;
-  f32 angle       = obj_direction * elapsed_sec * glm_rad(45.0f);
-  glm_rotate(ubo.model, angle, axis);
-
-  vec3 eye    = {2.0f, 2.0f, 2.0f};
-  vec3 center = {0.0f, 0.0f, 0.0f};
-  vec3 up     = {0.0f, 0.0f, 1.0f};
-  glm_lookat(eye, center, up, ubo.view);
-
-  glm_perspective(glm_rad(45.0f),
-                  swapChainExtent.width / (f32)swapChainExtent.height, 0.1f,
-                  10.0f, ubo.proj);
-  ubo.proj[1][1] *= -1;
+  glm_mat4_identity(ubo.model);
+  glm_translate(ubo.model, (vec3){0.0f, 0.0f, 3.0f});
+  glm_rotate_x(ubo.model, glm_rad(135.0f), ubo.model);
+  glm_rotate_z(ubo.model, glm_rad(270.0f), ubo.model);
 
   memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
 }
