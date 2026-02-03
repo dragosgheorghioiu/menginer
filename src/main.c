@@ -18,6 +18,7 @@
 #undef XXH_STATIC_LINKING_ONLY
 
 #include "asset_store/asset_store.h"
+#include "entity/entity.h"
 #include "renderer/camera/camera.h"
 #include "renderer/renderer.h"
 #include "renderer/vertex/vertex.h"
@@ -31,6 +32,7 @@
 #include "window/window.h"
 
 #include "asset_store/asset_store.c"
+#include "entity/entity.c"
 #include "renderer/camera/camera.c"
 #include "renderer/renderer.c"
 #include "renderer/vertex/vertex.c"
@@ -52,14 +54,19 @@ int main(void) {
 
   f32 last_frame_time = (f32)precision_timer;
 
-
   setup_window();
   setup_global_shader_compiler();
   setup_renderer();
 
   for (; !windowShouldClose;) {
     glfwPollEvents();
-    process_input();
+
+    f32 curr_frame_time = (f32)os_now_microseconds();
+    f32 dt_us           = curr_frame_time - last_frame_time;
+    last_frame_time     = curr_frame_time;
+    f32 dt = dt_us / 1000000.0f;
+
+    process_input(dt);
     // TODO: later when working on engine stuff
     // update();
     draw_frame();

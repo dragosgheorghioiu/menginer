@@ -29,10 +29,6 @@ void cleanup_window(void);
 BufferSize query_window_framebuffer_size(void);
 void wait_for_window_events(void);
 
-void process_input(void);
-
 void close_window(void);
-
-
 
 #endif // WINDOW_MENG_

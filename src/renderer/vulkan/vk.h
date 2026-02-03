@@ -7,7 +7,12 @@
 #include "../../third_party/shaderc/libshaderc/include/shaderc/shaderc.h"
 #include "vulkan/vulkan_core.h"
 
+
 #include "../../renderer/vertex/vertex.h"
+
+// TODO: these should stay in their own file
+#include "../../entity/entity.h"
+global_variable Entity entity;
 
 // validation layers
 #ifdef _MENG_DEBUG_MODE

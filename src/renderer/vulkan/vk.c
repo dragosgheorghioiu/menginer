@@ -149,12 +149,18 @@ void setup_renderer(void) {
   create_descriptor_sets();
   create_sync_objects();
 
-  camera_set_persp_proj(&globalCamera, glm_rad(50.0f),
-                        swapChainExtent.width / (f32)swapChainExtent.height,
-                        0.1f, 10.0f);
-  camera_set_view_direction(&globalCamera, (vec3){1.0f, 0.0f, 0.0f},
-                            (vec3){0.0f, 0.0f, 2.5f},
-                            (vec3){0.0f, -1.0f, 0.0f});
+  // TODO: do resize when changing swapchain
+  f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
+  camera_set_persp_proj(&globalCamera, glm_rad(50.0f), aspect, 0.1f, 10.0f);
+
+  // camera_set_ortho_proj(&globalCamera, -aspect, aspect, -1.0f, 1.0f, -1.0f,
+  //                       1.0f);
+  //
+  entity_init(&entity, (vec3){0.0f, 0.0f, 0.5f}, (vec3){0.0f, 0.0f, 0.0f},
+              (vec3){1.0f, 1.0f, 1.0f});
+
+  camera_set_view_target(&globalCamera, (vec3){0.0f, 0.0f, 0.0f},
+                         entity.position, (vec3){0.0f, -1.0f, 0.0f});
 
   glm_mat4_mul(globalCamera.projection_matrix, globalCamera.view_matrix,
                ubo.proj_view);
@@ -1160,14 +1166,14 @@ inline internal void create_uniform_buffers(void) {
 }
 
 inline internal void update_uniform_buffer(u32 currentFrame) {
-  f32 curr_frame_time = (f32)os_now_microseconds();
-  f32 dt              = curr_frame_time - last_frame_time;
-  last_frame_time     = curr_frame_time;
-
   glm_mat4_identity(ubo.model);
-  glm_translate(ubo.model, (vec3){0.0f, 0.0f, 3.0f});
-  glm_rotate_x(ubo.model, glm_rad(135.0f), ubo.model);
-  glm_rotate_z(ubo.model, glm_rad(270.0f), ubo.model);
+  glm_translate(ubo.model, entity.position);
+
+  glm_rotate(ubo.model, glm_rad(entity.rotation[1]), (vec3){0.0f, 1.0f, 0.0f});
+  glm_rotate(ubo.model, glm_rad(entity.rotation[0]), (vec3){1.0f, 0.0f, 0.0f});
+  glm_rotate(ubo.model, glm_rad(entity.rotation[2]), (vec3){0.0f, 0.0f, 1.0f});
+
+  glm_scale(ubo.model, entity.scale);
 
   memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
 }
@@ -1550,6 +1556,7 @@ void create_mesh(AssetStore *asset_store, String key) {
       u64 normal_index  = face.verts[j].normal_index;
       u64 texture_index = face.verts[j].texture_index;
 
+      // TODO: add normals here
       vertices.verts[face_offset + j] =
           (Vertex){.pos =
                        {

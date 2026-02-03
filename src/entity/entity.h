@@ -5,7 +5,7 @@ typedef struct Entity Entity;
 struct Entity {
   vec3 position;
   vec3 rotation;
-  vec3 scaling;
+  vec3 scale;
 };
 
 #endif // MENG_ENTITY_

@@ -13,7 +13,7 @@ struct Camera {
 };
 
 // projection matrix
-void camera_set_ortho_proj(Camera *camera, f32 right, f32 left, f32 top,
+void camera_set_ortho_proj(Camera *camera, f32 left, f32 right, f32 top,
                            f32 bottom, f32 near, f32 far);
 void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near,
                            f32 far);
@@ -21,8 +21,8 @@ void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near,
 // view matrix
 void camera_set_view_direction(Camera *camera, vec3 position, vec3 direction,
                                vec3 up);
-#define camera_set_view_target(camera, position, target, up)                   \
-  camera_set_view_direction((camera), (position), (target - position), (up));
+void camera_set_view_target(Camera *camera, vec3 position, vec3 target,
+                            vec3 up);
 
 global_variable Camera globalCamera;
 #endif // MENG_CAMERA_
