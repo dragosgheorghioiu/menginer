@@ -31,7 +31,7 @@ void process_input(f32 dt) {
         newMouse->x_pos = ie.me.pos_x;
         newMouse->y_pos = ie.me.pos_y;
 
-        if (newMouse->left_click_down) {
+        if (newMouse->left_click_down && oldMouse->left_click_down) {
           f32 delta_x           = (f32)(newMouse->x_pos - oldMouse->x_pos);
           f32 delta_y           = (f32)(newMouse->y_pos - oldMouse->y_pos);
           const f32 sensitivity = 0.002f;
@@ -39,11 +39,11 @@ void process_input(f32 dt) {
                             delta_y * sensitivity);
         }
       } break;
-      case MOUSE_CLICK: {
-        if (ie.me.button == GLFW_MOUSE_BUTTON_LEFT) {
-          newMouse->left_click_down = (ie.me.action == GLFW_PRESS);
-        } else if (ie.me.button == GLFW_MOUSE_BUTTON_RIGHT) {
-          newMouse->right_click_down = (ie.me.action == GLFW_PRESS);
+      case MOUSE_BUTTON_CLICK: {
+        if (ie.me.button == MENG_MOUSE_BUTTON_LEFT) {
+          newMouse->left_click_down = ie.me.action;
+        } else if (ie.me.button == MENG_MOUSE_BUTTON_RIGHT) {
+          newMouse->right_click_down = ie.me.action;
         }
       } break;
       default: {

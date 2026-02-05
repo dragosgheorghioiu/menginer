@@ -4,7 +4,11 @@
 #include "keymapping.h"
 #define EVENT_CAP 32
 
-enum MouseEventType { MOUSE_MOVE, MOUSE_CLICK, MOUSE_EVENT_COUNT };
+enum MouseEventType {
+  MOUSE_MOVE,
+  MOUSE_BUTTON_CLICK,
+  MOUSE_EVENT_COUNT
+};
 
 typedef struct MouseEvent MouseEvent;
 struct MouseEvent {

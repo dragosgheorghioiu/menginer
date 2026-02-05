@@ -108,9 +108,9 @@ internal void mouse_button_callback(GLFWwindow* window, int button, int action, 
         .event_type = INPUT_EVENT_MOUSE,
         .me =
             {
-                .type = MOUSE_CLICK,
-                .button = button,
-                .action = action,
+                .type = MOUSE_BUTTON_CLICK,
+                .button = GLFW_MOUSE_BUTTON_MAPPING[button],
+                .action = (action == GLFW_PRESS),
                 .mods = mods,
             },
     };
