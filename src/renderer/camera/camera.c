@@ -3,29 +3,29 @@
 #include <math.h>
 
 void camera_set_ortho_proj(Camera *camera, f32 left, f32 right, f32 top,
-                           f32 bottom, f32 near, f32 far) {
+                           f32 bottom, f32 near_plane, f32 far_plane) {
   glm_mat4_identity(camera->projection_matrix);
   camera->projection_matrix[0][0] = 2.0f / (right - left);
   camera->projection_matrix[1][1] = 2.0f / (bottom - top);
-  camera->projection_matrix[2][2] = 1.0f / (far - near);
+  camera->projection_matrix[2][2] = 1.0f / (far_plane - near_plane);
   camera->projection_matrix[3][0] = -(right + left) / (right - left);
   camera->projection_matrix[3][1] = -(bottom + top) / (bottom - top);
-  camera->projection_matrix[3][2] = -near / (far - near);
+  camera->projection_matrix[3][2] = -near_plane / (far_plane - near_plane);
 
   camera->type = ORTHOGRAPHIC;
 }
 
-void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near,
-                           f32 far) {
+void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near_plane,
+                           f32 far_plane) {
   f32 tan_half_fovy = tan(fovy / 2.0f);
 
   glm_mat4_zero(camera->projection_matrix);
 
   camera->projection_matrix[0][0] = 1.0f / (aspect * tan_half_fovy);
   camera->projection_matrix[1][1] = 1.0f / (tan_half_fovy);
-  camera->projection_matrix[2][2] = far / (far - near);
+  camera->projection_matrix[2][2] = far_plane / (far_plane - near_plane);
   camera->projection_matrix[2][3] = 1.0f;
-  camera->projection_matrix[3][2] = -(far * near) / (far - near);
+  camera->projection_matrix[3][2] = -(far_plane * near_plane) / (far_plane - near_plane);
 
   camera->type = PERSPECTIVE;
 }
@@ -62,5 +62,5 @@ void camera_set_view_target(Camera *camera, vec3 position, vec3 target,
   vec3 look_at;
   glm_vec3_sub(target, position, look_at);
 
-  camera_set_view_direction(&globalCamera, position, look_at, up);
+  camera_set_view_direction(camera, position, look_at, up);
 }

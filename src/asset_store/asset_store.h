@@ -1,8 +1,8 @@
 #ifndef ASSET_STORE_MENG_
 #define ASSET_STORE_MENG_
 
-#include "../utils/platform.h"
 #include "../utils/hash_map.h"
+#include "../utils/platform.h"
 
 typedef struct Texture Texture;
 struct Texture {
@@ -26,39 +26,62 @@ struct OBJFace {
   u64 count;
 };
 
+typedef struct MaterialLib MaterialLib;
+struct MaterialLib {
+  String map_Kd;
+
+  vec3 Ka;
+  vec3 Kd;
+  vec3 Ks;
+  vec3 Ns;
+  vec3 Ke;
+  f32 Ni;
+  f32 d;
+  u8 illum;
+};
+
 typedef struct OBJModel OBJModel;
 struct OBJModel {
-  vec4     *vertices;
-  vec3     *texture_coords;
-  vec3     *normals;
-  vec3     *parameter_spaces;
-  OBJFace  *faces;
+  u64 vertex_count;
+  u64 texture_coord_count;
+  u64 normal_count;
+  u64 parameter_space_count;
+  u64 face_count; // lines with faces
 
-  u64      vertex_count;
-  u64      texture_coord_count;
-  u64      normal_count;
-  u64      parameter_space_count;
-  u64      face_count; // lines with faces
+  MaterialLib material;
+
+  OBJFace *faces;
+  vec4 *vertices;
+  vec3 *texture_coords;
+  vec3 *normals;
+  vec3 *parameter_spaces;
+  // TODO: enable this when having different types of shading
+  // b32  smooth_shading;
 };
 
 typedef struct AssetStore AssetStore;
 struct AssetStore {
-	HashMap materials;
-	HashMap models;
-	HashMap sounds;
+  HashMap materials;
+  HashMap models;
+  HashMap sounds;
 
-	Arena* allocator;
+  Arena *allocator;
 };
-
-
 
 // NOTE: should have asset store that is used per scene instead of this one
 global_variable AssetStore globalAssetStore;
 global_variable Arena *globalAssetStoreAllocator;
 
-internal void asset_store_init(Arena *arena, AssetStore* asset_store);
-internal void load_obj_file(AssetStore *asset_store, String key, const char *file_path);
-internal void load_texture_file(AssetStore *asset_store, String key, const char *file_path);
+// assset store api
+internal void asset_store_init(Arena *arena, AssetStore *asset_store);
+internal void load_obj_file(AssetStore *asset_store, String key,
+                            const char *file_path);
+internal void load_texture_file(AssetStore *asset_store, String key,
+                                const char *file_path);
 
+// helpers
+inline internal void load_material(AssetStore *asset_store, String key,
+                                   OBJModel *obj_model, const char *file_path,
+                                   String material_name);
 
 #endif // ASSET_STORE_MENG_

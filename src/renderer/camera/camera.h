@@ -2,6 +2,7 @@
 #define MENG_CAMERA_
 
 #include "../../third_party/cglm/include/cglm/cglm.h"
+#include "../../utils/platform.h"
 
 enum CameraProjectionType { PERSPECTIVE, ORTHOGRAPHIC };
 
@@ -14,9 +15,9 @@ struct Camera {
 
 // projection matrix
 void camera_set_ortho_proj(Camera *camera, f32 left, f32 right, f32 top,
-                           f32 bottom, f32 near, f32 far);
-void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near,
-                           f32 far);
+                           f32 bottom, f32 near_plane, f32 far_plane);
+void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near_plane,
+                           f32 far_plane);
 
 // view matrix
 void camera_set_view_direction(Camera *camera, vec3 position, vec3 direction,

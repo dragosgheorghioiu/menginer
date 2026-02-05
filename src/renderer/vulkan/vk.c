@@ -131,13 +131,11 @@ void setup_renderer(void) {
   create_texture_image_sampler();
 
   // TODO: load models at start for now: should be per scene
-  load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
-                "src/asset_store/assets/models/viking_room.obj");
-  create_mesh(&globalAssetStore, STR_LIT("viking_room"));
+  load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
+                "src/asset_store/assets/models/kowalski.obj");
+  create_mesh(&globalAssetStore, STR_LIT("kowalski"));
 
-  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
-                    "src/asset_store/assets/models/viking_room.png");
-  create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
+  create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"));
 
   create_depth_resources();
   create_framebuffers();
@@ -151,11 +149,13 @@ void setup_renderer(void) {
 
   // TODO: do resize when changing swapchain
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
+
+  
   camera_set_persp_proj(&globalCamera, glm_rad(50.0f), aspect, 0.1f, 10.0f);
 
   // camera_set_ortho_proj(&globalCamera, -aspect, aspect, -1.0f, 1.0f, -1.0f,
   //                       1.0f);
-  //
+  
   entity_init(&entity, (vec3){0.0f, 0.0f, 0.5f}, (vec3){0.0f, 0.0f, 0.0f},
               (vec3){1.0f, 1.0f, 1.0f});
 
@@ -470,7 +470,7 @@ inline internal b32 check_validation_layers(void) {
     b32 layer_found         = 0;
     for (u32 j = 0; j < layer_count; ++j) {
       String curr_layer = str_from_cstr(available_layers[j].layerName);
-      if (str_eq(&validation_layer, &curr_layer)) {
+      if (str_eq(validation_layer, curr_layer)) {
         layer_found = 1;
         break;
       }
@@ -1578,4 +1578,3 @@ void create_mesh(AssetStore *asset_store, String key) {
   }
 }
 
-void load_material(String key) {}

@@ -18,7 +18,6 @@ void draw_frame(void);
 
 global_variable b32 windowResizeEvent;
 
-void load_material(String key);
 void create_mesh(AssetStore *asset_store, String key);
 
 

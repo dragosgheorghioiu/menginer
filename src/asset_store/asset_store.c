@@ -14,6 +14,7 @@ internal void asset_store_init(Arena *arena, AssetStore *asset_store) {
 // - does not support line elements
 internal void load_obj_file(AssetStore *asset_store, String key,
                             const char *file_path) {
+  ArenaTemp load_obj_scratch_arena = arena_get_scratch(NULL, 0);
   OBJModel *parsed_obj = arena_push_struct(asset_store->allocator, OBJModel);
 
   FILE *file = fopen((char *)file_path, "rb");
@@ -21,26 +22,30 @@ internal void load_obj_file(AssetStore *asset_store, String key,
     os_abort(1);
   }
 
+  String material_file_name = {0};
+  String material_name      = {0};
+
   String v_char  = STR_LIT("v");
   String vt_char = STR_LIT("vt");
   String vn_char = STR_LIT("vn");
   String vp_char = STR_LIT("vp");
   String f_char  = STR_LIT("f");
+  String mtllib  = STR_LIT("mtllib");
+  String usemtl  = STR_LIT("usemtl");
+  String s       = STR_LIT("s");
 
   u8 line[256];
-
   for (; fgets((char *)line, sizeof(line), file);) {
     ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
 
-    String line_str = str_from_cstr((char *)line);
-    StringArray words =
-        str_split_array_words_ws(scratch_arena.arena, &line_str);
+    String line_str   = str_from_cstr((char *)line);
+    StringArray words = str_split_array_words_ws(scratch_arena.arena, line_str);
 
-    parsed_obj->vertex_count += str_eq(&words.strs[0], &v_char);
-    parsed_obj->texture_coord_count += str_eq(&words.strs[0], &vt_char);
-    parsed_obj->normal_count += str_eq(&words.strs[0], &vn_char);
-    parsed_obj->parameter_space_count += str_eq(&words.strs[0], &vp_char);
-    parsed_obj->face_count += str_eq(&words.strs[0], &f_char);
+    parsed_obj->vertex_count += str_eq(words.strs[0], v_char);
+    parsed_obj->texture_coord_count += str_eq(words.strs[0], vt_char);
+    parsed_obj->normal_count += str_eq(words.strs[0], vn_char);
+    parsed_obj->parameter_space_count += str_eq(words.strs[0], vp_char);
+    parsed_obj->face_count += str_eq(words.strs[0], f_char);
 
     arena_release_scratch(&scratch_arena);
   }
@@ -64,17 +69,17 @@ internal void load_obj_file(AssetStore *asset_store, String key,
   u64 parameter_spaces_offset = 0;
   u64 faces_offset            = 0;
 
-  while (fgets((char *)line, sizeof(line), file)) {
-    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+  for (; fgets((char *)line, sizeof(line), file);) {
+    ArenaTemp scratch_arena =
+        arena_get_scratch(&load_obj_scratch_arena.arena, 1);
 
-    String line_str = str_from_cstr((char *)line);
-    StringArray words =
-        str_split_array_words_ws(scratch_arena.arena, &line_str);
+    String line_str   = str_from_cstr((char *)line);
+    StringArray words = str_split_array_words_ws(scratch_arena.arena, line_str);
 
     if (words.count == 0)
       continue;
 
-    if (str_eq(&words.strs[0], &v_char)) {
+    if (str_eq(words.strs[0], v_char)) {
       assert(words.count >= 4);
 
       vec4 vert = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -87,7 +92,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
         parsed_obj->vertices[vertices_offset][i] = vert[i];
       }
       ++vertices_offset;
-    } else if (str_eq(&words.strs[0], &vt_char)) {
+    } else if (str_eq(words.strs[0], vt_char)) {
       assert(words.count < 4);
 
       vec3 texture_coords = {0.0f, 0.0f, 0.0f};
@@ -101,7 +106,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
             texture_coords[i];
       }
       ++texture_coords_offset;
-    } else if (str_eq(&words.strs[0], &vn_char)) {
+    } else if (str_eq(words.strs[0], vn_char)) {
       assert(words.count == 4);
 
       vec4 normal = {1.0f, 1.0f, 1.0f};
@@ -114,7 +119,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
         parsed_obj->normals[normals_offset][i] = normal[i];
       }
       ++normals_offset;
-    } else if (str_eq(&words.strs[0], &vp_char)) {
+    } else if (str_eq(words.strs[0], vp_char)) {
       assert(words.count < 4);
 
       vec3 parameter_spaces = {0.0f, 0.0f, 0.0f};
@@ -128,7 +133,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
             parameter_spaces[i];
       }
       ++parameter_spaces_offset;
-    } else if (str_eq(&words.strs[0], &f_char)) {
+    } else if (str_eq(words.strs[0], f_char)) {
       OBJFace curr_face = {.count = words.count - 1,
                            .verts =
                                arena_push_array(asset_store->allocator,
@@ -143,7 +148,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
         assert(slash_count <= 2);
 
         StringArray indices = str_split_array_words(
-            scratch_arena.arena, &words.strs[i], char_is_slash);
+            scratch_arena.arena, words.strs[i], char_is_slash);
 
         switch (slash_count) {
         case 0: {
@@ -180,6 +185,10 @@ internal void load_obj_file(AssetStore *asset_store, String key,
       }
       parsed_obj->faces[faces_offset] = curr_face;
       ++faces_offset;
+    } else if (str_eq(words.strs[0], mtllib)) {
+      material_file_name = str_cp(load_obj_scratch_arena.arena, words.strs[1]);
+    } else if (str_eq(words.strs[0], usemtl)) {
+      material_name = str_cp(load_obj_scratch_arena.arena, words.strs[1]);
     }
 
     arena_release_scratch(&scratch_arena);
@@ -187,7 +196,23 @@ internal void load_obj_file(AssetStore *asset_store, String key,
 
   fclose(file);
 
+  if (material_file_name.size != 0 && material_name.size != 0) {
+    String file_path_str        = str_from_cstr(file_path);
+    StringArray file_path_split = str_split_array_words(
+        load_obj_scratch_arena.arena, file_path_str, char_is_slash);
+
+    file_path_split.strs[file_path_split.count - 1] = material_file_name;
+
+    String material_file = str_array_join(load_obj_scratch_arena.arena,
+                                          &file_path_split, STR_LIT("/"));
+
+    load_material(asset_store, key, parsed_obj,
+                  str_to_cstr(load_obj_scratch_arena.arena, material_file),
+                  material_name);
+  }
+
   hash_map_set(&asset_store->models, key, parsed_obj);
+  arena_release_scratch(&load_obj_scratch_arena);
 }
 
 internal void load_texture_file(AssetStore *asset_store, String key,
@@ -199,8 +224,7 @@ internal void load_texture_file(AssetStore *asset_store, String key,
   i32 channels = 0;
 
   stbi_set_flip_vertically_on_load(1);
-  u8 *pixels = stbi_load("src/asset_store/assets/models/viking_room.png",
-                         &width, &height, &channels, STBI_rgb_alpha);
+  u8 *pixels = stbi_load(file_path, &width, &height, &channels, STBI_rgb_alpha);
 
   if (!pixels) {
     printf("failed to load texture: %s\n", stbi_failure_reason());
@@ -213,4 +237,77 @@ internal void load_texture_file(AssetStore *asset_store, String key,
   texture->pixels   = pixels;
 
   hash_map_set(&asset_store->materials, key, texture);
+}
+
+inline internal void load_material(AssetStore *asset_store, String key,
+                                   OBJModel *obj_model, const char *file_path,
+                                   String material_name) {
+  FILE *file = fopen((char *)file_path, "rb");
+  if (!file) {
+    puts("could not find material file for model");
+    return;
+  }
+
+  b32 enable_parsing = 0;
+  u8 line[256];
+  for (; fgets((char *)line, sizeof(line), file);) {
+    ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
+
+    String line_str   = str_from_cstr((char *)line);
+    StringArray words = str_split_array_words_ws(scratch_arena.arena, line_str);
+
+    if (str_eq(words.strs[0], STR_LIT("newmtl")) &&
+        str_eq(words.strs[1], material_name)) {
+      enable_parsing = 1;
+      continue;
+    }
+
+    if (words.count == 0 || !enable_parsing) {
+      continue;
+    }
+
+    if (str_eq(words.strs[0], STR_LIT("Kd"))) {
+      assert(words.count == 4);
+      obj_model->material.Kd[0] = str_to_f32(words.strs[1]);
+      obj_model->material.Kd[1] = str_to_f32(words.strs[2]);
+      obj_model->material.Kd[2] = str_to_f32(words.strs[3]);
+    } else if (str_eq(words.strs[0], STR_LIT("Ka"))) {
+      assert(words.count == 4);
+      obj_model->material.Ka[0] = str_to_f32(words.strs[1]);
+      obj_model->material.Ka[1] = str_to_f32(words.strs[2]);
+      obj_model->material.Ka[2] = str_to_f32(words.strs[3]);
+    } else if (str_eq(words.strs[0], STR_LIT("Ks"))) {
+      assert(words.count == 4);
+      obj_model->material.Ks[0] = str_to_f32(words.strs[1]);
+      obj_model->material.Ks[1] = str_to_f32(words.strs[2]);
+      obj_model->material.Ks[2] = str_to_f32(words.strs[3]);
+    } else if (str_eq(words.strs[0], STR_LIT("Ke"))) {
+      assert(words.count == 4);
+      obj_model->material.Ke[0] = str_to_f32(words.strs[1]);
+      obj_model->material.Ke[1] = str_to_f32(words.strs[2]);
+      obj_model->material.Ke[2] = str_to_f32(words.strs[3]);
+    } else if (str_eq(words.strs[0], STR_LIT("Ni"))) {
+      assert(words.count == 2);
+      obj_model->material.Ni = str_to_f32(words.strs[1]);
+    } else if (str_eq(words.strs[0], STR_LIT("d"))) {
+      assert(words.count == 2);
+      obj_model->material.d = str_to_f32(words.strs[1]);
+    } else if (str_eq(words.strs[0], STR_LIT("illum"))) {
+      assert(words.count == 2);
+      obj_model->material.illum = str_to_i32(words.strs[1]);
+    } else if (str_eq(words.strs[0], STR_LIT("map_Kd"))) {
+      assert(words.count == 2);
+      String file_path_str        = str_from_cstr(file_path);
+      StringArray file_path_split = str_split_array_words(
+          scratch_arena.arena, file_path_str, char_is_slash);
+
+      file_path_split.strs[file_path_split.count - 1] = words.strs[1];
+
+      String texture_file_path = str_array_join(scratch_arena.arena,
+                                            &file_path_split, STR_LIT("/"));
+      load_texture_file(asset_store, key, str_to_cstr(scratch_arena.arena, texture_file_path));
+    }
+
+    arena_release_scratch(&scratch_arena);
+  }
 }

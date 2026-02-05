@@ -48,7 +48,7 @@ HashMapGetResult hash_map_get(HashMap *hm, String key) {
   BucketList bucket       = hm->buckets[index];
   BucketNode *bucket_node = bucket.first;
 
-  while (bucket_node != NULL && !str_eq(&bucket_node->key, &key)) {
+  for (;bucket_node != NULL && !str_eq(bucket_node->key, key);) {
     bucket_node = bucket_node->next;
   }
 
@@ -64,7 +64,7 @@ b32 hash_map_delete(HashMap *hm, String key) {
   BucketList *bucket      = &hm->buckets[index];
   BucketNode *bucket_node = bucket->first;
 
-  while (bucket_node != NULL && !str_eq(&bucket_node->key, &key)) {
+  for (; bucket_node != NULL && !str_eq(bucket_node->key, key);) {
     bucket_node = bucket_node->next;
   }
 
@@ -83,7 +83,6 @@ b32 hash_map_delete(HashMap *hm, String key) {
   } else {
     bucket_node->next->prev = bucket_node->prev;
   }
-
 
   BucketList *free_list = &hm->free_bucket_nodes;
   // "add" the node to the free list

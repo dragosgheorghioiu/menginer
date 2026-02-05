@@ -32,9 +32,9 @@ internal String str_range(u8 *str, usize end) {
   return (String){.str = str, .size = end};
 }
 
-internal void str_list_push(Arena *arena, StringList *list, String *s) {
+internal void str_list_push(Arena *arena, StringList *list, String s) {
   StringListNode *node = arena_push_struct(arena, StringListNode);
-  node->str            = (String){.str = s->str, .size = s->size};
+  node->str            = (String){.str = s.str, .size = s.size};
   node->next           = NULL;
 
   if (!list->first) {
@@ -46,7 +46,7 @@ internal void str_list_push(Arena *arena, StringList *list, String *s) {
   }
 
   list->count++;
-  list->total_size += s->size;
+  list->total_size += s.size;
 }
 
 internal String StringList_pop(StringList *strl) {
@@ -82,11 +82,11 @@ internal void str_list_concat_inplace(StringList *dst, StringList *src) {
   dst->total_size += src->total_size;
 }
 
-internal String str_list_join(Arena *arena, StringList *strl, String *sep) {
+internal String str_list_join(Arena *arena, StringList *strl, String sep) {
   assert(strl->first);
   assert(strl->count > 0);
 
-  usize total_size = strl->total_size + sep->size * (strl->count - 1);
+  usize total_size = strl->total_size + sep.size * (strl->count - 1);
   u8 *str          = arena_push_array(arena, u8, total_size);
 
   usize fill_index = 0;
@@ -95,8 +95,8 @@ internal String str_list_join(Arena *arena, StringList *strl, String *sep) {
     memcpy(&str[fill_index], curr->str.str, curr->str.size);
     fill_index += curr->str.size;
 
-    memcpy(&str[fill_index], sep->str, sep->size);
-    fill_index += sep->size;
+    memcpy(&str[fill_index], sep.str, sep.size);
+    fill_index += sep.size;
   }
 
   memcpy(&str[fill_index], strl->last->str.str, strl->last->str.size);
@@ -126,7 +126,7 @@ internal StringList str_split_list(Arena *arena, String *str, String *sep) {
 
     String range     = str_range(l, (usize)(r - l));
     String range_str = (String){.size = range.size, .str = range.str};
-    str_list_push(arena, &strl, &range_str);
+    str_list_push(arena, &strl, range_str);
 
     l = r;
     if (is_sep) {
@@ -155,7 +155,7 @@ internal StringList str_split_list_words(Arena *arena, String *str) {
 
     String range     = str_range(l, (usize)(r - l));
     String range_str = (String){.size = range.size, .str = range.str};
-    str_list_push(arena, &strl, &range_str);
+    str_list_push(arena, &strl, range_str);
     l = r;
   }
 
@@ -164,17 +164,17 @@ internal StringList str_split_list_words(Arena *arena, String *str) {
   return strl;
 }
 
-internal StringArray str_split_array_words(Arena *arena, String *str,
+internal StringArray str_split_array_words(Arena *arena, String str,
                                            u32 (*split_condition)(u8)) {
   ArenaTemp scratch = arena_get_scratch(NULL, 0);
   if (!split_condition)
     split_condition = char_is_space;
   StringArray stra = {0};
-  u8 *l            = str->str;
-  u8 *end          = l + str->size;
+  u8 *l            = str.str;
+  u8 *end          = l + str.size;
   u64 count        = 0;
 
-  for (u8 *l = str->str, *end = l + str->size; l < end;) {
+  for (u8 *l = str.str, *end = l + str.size; l < end;) {
     while (l < end && split_condition(*l))
       ++l;
     if (l >= end)
@@ -192,10 +192,10 @@ internal StringArray str_split_array_words(Arena *arena, String *str,
   stra.strs  = arena_push_array(arena, String, count);
   assert(stra.count > 0);
 
-  l     = str->str;
-  end   = l + str->size;
+  l     = str.str;
+  end   = l + str.size;
   u64 i = 0;
-  for (u8 *l = str->str, *end = l + str->size; l < end;) {
+  for (u8 *l = str.str, *end = l + str.size; l < end;) {
     while (l < end && split_condition(*l))
       ++l;
     if (l >= end)
@@ -253,13 +253,13 @@ internal u8 upper_from_char(u8 c) {
   return c;
 }
 
-internal b32 str_eq(String *str1, String *str2) {
-  if (str1->size != str2->size) {
+internal b32 str_eq(String str1, String str2) {
+  if (str1.size != str2.size) {
     return 0;
   }
 
-  for (u32 i = 0; i < str1->size; ++i) {
-    if (str1->str[i] != str2->str[i]) {
+  for (u32 i = 0; i < str1.size; ++i) {
+    if (str1.str[i] != str2.str[i]) {
       return 0;
     }
   }
@@ -267,17 +267,17 @@ internal b32 str_eq(String *str1, String *str2) {
   return 1;
 }
 
-internal i32 str_cmp(String *str1, String *str2) {
-  for (u32 i = 0; i < MIN(str1->size, str2->size); ++i) {
-    if (str1->str[i] < str2->str[i]) {
+internal i32 str_cmp(String str1, String str2) {
+  for (u32 i = 0; i < MIN(str1.size, str2.size); ++i) {
+    if (str1.str[i] < str2.str[i]) {
       return -1;
-    } else if (str1->str[i] > str2->str[i]) {
+    } else if (str1.str[i] > str2.str[i]) {
       return 1;
     }
   }
-  if (str1->size > str2->size)
+  if (str1.size > str2.size)
     return 1;
-  else if (str1->size < str2->size)
+  else if (str1.size < str2.size)
     return -1;
   return 0;
 }
@@ -310,4 +310,41 @@ internal u64 str_gen_hash_with_seed(u64 seed, String string) {
 internal u64 str_gen_hash(String string) {
   u64 result = str_gen_hash_with_seed(7090, string);
   return result;
+}
+
+internal String str_array_join(Arena *arena, StringArray *stra, String sep) {
+  u64 total_size = 0;
+  for (u64 i = 0; i < stra->count - 1; ++i) {
+    total_size += stra->strs[i].size + sep.size;
+  }
+  total_size += stra->strs[stra->count - 1].size;
+
+  String str = {
+    .str  = arena_push_array(arena, u8, total_size),
+    .size = total_size 
+  };
+
+  u8 *copy_dest = str.str;
+  for (u64 i = 0; i < stra->count - 1; ++i) {
+    memcpy(copy_dest, stra->strs[i].str, stra->strs[i].size);
+    copy_dest += stra->strs[i].size;
+    memcpy(copy_dest, sep.str, sep.size);
+    copy_dest += sep.size;
+  }
+  memcpy(copy_dest, stra->strs[stra->count - 1].str, stra->strs[stra->count - 1].size);
+
+  return str;
+}
+
+internal String str_cp(Arena *arena, String str) {
+  String res = {
+    .str  = arena_push_array(arena, u8, str.size),
+    .size = str.size,
+  };
+
+  for (u64 i = 0; i < str.size; ++i) {
+    res.str[i] = str.str[i];
+  }
+
+  return res;
 }
