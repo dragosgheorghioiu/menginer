@@ -1,10 +1,9 @@
 #ifndef MENG_VERTEX_H
 #define MENG_VERTEX_H
 
+#include "../../third_party/cglm/include/cglm/cglm.h"
 #include "../../utils/platform.h"
 #include "vulkan/vulkan_core.h"
-#include "../../third_party/cglm/include/cglm/cglm.h"
-
 
 typedef struct Vertex Vertex;
 struct Vertex {
@@ -22,7 +21,8 @@ struct AttributeDescriptions {
 typedef struct UniformBufferObject UniformBufferObject;
 struct UniformBufferObject {
   mat4 model;
-  mat4 proj_view;
+  mat4 view;
+  mat4 proj;
 };
 
 internal VkVertexInputBindingDescription get_binding_description(void);

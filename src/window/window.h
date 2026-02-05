@@ -1,7 +1,7 @@
 #ifndef WINDOW_MENG_
 #define WINDOW_MENG_
 
-enum WINDOW_API_TYPE { GLFW };
+enum WindowApiType { GLFW };
 
 typedef struct MainWindow MainWindow;
 struct MainWindow {
@@ -9,7 +9,7 @@ struct MainWindow {
 
   u32 width;
   u32 height;
-  enum WINDOW_API_TYPE type;
+  enum WindowApiType type;
 };
 
 typedef struct BufferSize BufferSize;
@@ -23,12 +23,11 @@ global_variable b32 windowShouldClose = 0;
 
 global_variable MainWindow mainWindow;
 
-void setup_window(void);
-void cleanup_window(void);
+internal void setup_window(void);
+internal void cleanup_window(void);
 
-BufferSize query_window_framebuffer_size(void);
-void wait_for_window_events(void);
+internal BufferSize query_window_framebuffer_size(void);
+internal void wait_for_window_events(void);
 
-void close_window(void);
-
+internal void close_window(void);
 #endif // WINDOW_MENG_

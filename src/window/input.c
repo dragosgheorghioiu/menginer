@@ -10,14 +10,49 @@ internal void input_event_queue_init(Arena *arena, InputEvents *input_events) {
 }
 
 void process_input(f32 dt) {
+  newMouse->x_pos            = oldMouse->x_pos;
+  newMouse->y_pos            = oldMouse->y_pos;
+  newMouse->left_click_down  = oldMouse->left_click_down;
+  newMouse->right_click_down = oldMouse->right_click_down;
+
   for (u32 i = 0; i < MENG_KEY_COUNT; ++i) {
     newInput[i] = oldInput[i];
   }
 
-  // parse input events
   for (u32 i = 0; i < globalInputEvents.count; ++i) {
-    InputEvent ie                 = globalInputEvents.events[i];
-    newInput[ie.key_code].is_down = ie.state;
+    InputEvent ie = globalInputEvents.events[i];
+    switch (ie.event_type) {
+    case INPUT_EVENT_KEYBOARD: {
+      newInput[ie.ke.key_code].is_down = ie.ke.state;
+    } break;
+    case INPUT_EVENT_MOUSE: {
+      switch (ie.me.type) {
+      case MOUSE_MOVE: {
+        newMouse->x_pos = ie.me.pos_x;
+        newMouse->y_pos = ie.me.pos_y;
+
+        if (newMouse->left_click_down) {
+          f32 delta_x           = (f32)(newMouse->x_pos - oldMouse->x_pos);
+          f32 delta_y           = (f32)(newMouse->y_pos - oldMouse->y_pos);
+          const f32 sensitivity = 0.002f;
+          camera_rotate_fps(&globalCamera, delta_x * sensitivity,
+                            delta_y * sensitivity);
+        }
+      } break;
+      case MOUSE_CLICK: {
+        if (ie.me.button == GLFW_MOUSE_BUTTON_LEFT) {
+          newMouse->left_click_down = (ie.me.action == GLFW_PRESS);
+        } else if (ie.me.button == GLFW_MOUSE_BUTTON_RIGHT) {
+          newMouse->right_click_down = (ie.me.action == GLFW_PRESS);
+        }
+      } break;
+      default: {
+        puts("unsupported mouse event type");
+        os_abort(1);
+      }
+      }
+    }
+    }
   }
   // reset event count
   globalInputEvents.count = 0;
@@ -50,7 +85,11 @@ void process_input(f32 dt) {
   }
 
   // swap buffers
-  InputState *temp = newInput;
-  newInput         = oldInput;
-  oldInput         = temp;
+  KeyboardState *temp_keyboard = newInput;
+  newInput                     = oldInput;
+  oldInput                     = temp_keyboard;
+
+  Mouse *temp_mouse = newMouse;
+  newMouse          = oldMouse;
+  oldMouse          = temp_mouse;
 }

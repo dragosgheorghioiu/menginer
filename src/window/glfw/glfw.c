@@ -5,7 +5,7 @@
 #include "../../utils/os.h"
 #include "glfw_key_code_map.h"
 
-void setup_window(void) {
+internal void setup_window(void) {
   // initialize glfw
   if (!glfwInit()) {
     // TODO: logging
@@ -22,6 +22,12 @@ void setup_window(void) {
   glfwSetKeyCallback(mainWindow.window, key_callback);
   glfwSetFramebufferSizeCallback(mainWindow.window,
                                  framebuffer_resize_callback);
+  glfwSetWindowCloseCallback(mainWindow.window, window_close_callback);
+
+  // mouse callbacks
+  glfwSetCursorPosCallback(mainWindow.window, mouse_callback);
+  glfwSetMouseButtonCallback(mainWindow.window, mouse_button_callback);
+  // glfwSetScrollCallback(mainWindow.window, scroll_callback);
 
   i32 width = 0, height = 0;
   glfwGetFramebufferSize(mainWindow.window, &width, &height);
@@ -32,23 +38,26 @@ void setup_window(void) {
   mainWindow.height = (u32)height;
 }
 
-void key_callback(GLFWwindow *window, int key, int scancode, int action,
-                  int mods) {
+internal void key_callback(GLFWwindow *window, int key, int scancode,
+                           int action, int mods) {
   UNUSED(scancode);
   UNUSED(mods);
 
   if (globalInputEvents.count < globalInputEvents.cap) {
-      
-      globalInputEvents.events[globalInputEvents.count++] = (InputEvent){
-          .state    = (action != GLFW_RELEASE), 
-          .key_code = GLFW_KEY_CODE_MAPPING[key],
-      };
+    globalInputEvents.events[globalInputEvents.count++] = (InputEvent){
+        .event_type = INPUT_EVENT_KEYBOARD,
+        .ke =
+            {
+                .state    = (action != GLFW_RELEASE),
+                .key_code = GLFW_KEY_CODE_MAPPING[key],
+            },
+    };
   }
 }
 
-void close_window(void) { windowShouldClose = 1; }
+internal void close_window(void) { windowShouldClose = 1; }
 
-void cleanup_window(void) {
+internal void cleanup_window(void) {
   glfwDestroyWindow(mainWindow.window);
 
   glfwTerminate();
@@ -59,7 +68,7 @@ internal void framebuffer_resize_callback(GLFWwindow *window, int width,
   windowResizeEvent = 1;
 }
 
-BufferSize query_window_framebuffer_size(void) {
+internal BufferSize query_window_framebuffer_size(void) {
   i32 width = 0, height = 0;
   glfwGetFramebufferSize(mainWindow.window, &width, &height);
 
@@ -69,4 +78,41 @@ BufferSize query_window_framebuffer_size(void) {
   };
 }
 
-void wait_for_window_events(void) { glfwWaitEvents(); }
+
+internal void wait_for_window_events(void) { glfwWaitEvents(); }
+
+
+internal void window_close_callback(GLFWwindow *window) {
+  UNUSED(window);
+  windowShouldClose = 1;
+}
+
+
+internal void mouse_callback(GLFWwindow *window, f64 xpos, f64 ypos) {
+  if (globalInputEvents.count < globalInputEvents.cap) {
+    globalInputEvents.events[globalInputEvents.count++] = (InputEvent){
+        .event_type = INPUT_EVENT_MOUSE,
+        .me =
+            {
+                .pos_x = xpos,
+                .pos_y = ypos,
+            },
+    };
+  }
+}
+
+
+internal void mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
+  if (globalInputEvents.count < globalInputEvents.cap) {
+    globalInputEvents.events[globalInputEvents.count++] = (InputEvent){
+        .event_type = INPUT_EVENT_MOUSE,
+        .me =
+            {
+                .type = MOUSE_CLICK,
+                .button = button,
+                .action = action,
+                .mods = mods,
+            },
+    };
+  }
+}

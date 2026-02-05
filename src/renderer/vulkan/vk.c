@@ -150,20 +150,19 @@ void setup_renderer(void) {
   // TODO: do resize when changing swapchain
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
 
-  
   camera_set_persp_proj(&globalCamera, glm_rad(50.0f), aspect, 0.1f, 10.0f);
 
   // camera_set_ortho_proj(&globalCamera, -aspect, aspect, -1.0f, 1.0f, -1.0f,
   //                       1.0f);
-  
+
   entity_init(&entity, (vec3){0.0f, 0.0f, 0.5f}, (vec3){0.0f, 0.0f, 0.0f},
               (vec3){1.0f, 1.0f, 1.0f});
 
   camera_set_view_target(&globalCamera, (vec3){0.0f, 0.0f, 0.0f},
                          entity.position, (vec3){0.0f, -1.0f, 0.0f});
 
-  glm_mat4_mul(globalCamera.projection_matrix, globalCamera.view_matrix,
-               ubo.proj_view);
+  glm_mat4_copy(globalCamera.projection_matrix, ubo.proj);
+  glm_mat4_copy(globalCamera.view_matrix, ubo.view);
 }
 
 internal inline void create_swapchain(void) {
@@ -1175,6 +1174,8 @@ inline internal void update_uniform_buffer(u32 currentFrame) {
 
   glm_scale(ubo.model, entity.scale);
 
+  glm_mat4_copy(globalCamera.view_matrix, ubo.view);
+
   memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
 }
 
@@ -1577,4 +1578,3 @@ void create_mesh(AssetStore *asset_store, String key) {
     face_offset += face.count;
   }
 }
-

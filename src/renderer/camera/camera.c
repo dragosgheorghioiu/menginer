@@ -25,7 +25,8 @@ void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near_plane,
   camera->projection_matrix[1][1] = 1.0f / (tan_half_fovy);
   camera->projection_matrix[2][2] = far_plane / (far_plane - near_plane);
   camera->projection_matrix[2][3] = 1.0f;
-  camera->projection_matrix[3][2] = -(far_plane * near_plane) / (far_plane - near_plane);
+  camera->projection_matrix[3][2] =
+      -(far_plane * near_plane) / (far_plane - near_plane);
 
   camera->type = PERSPECTIVE;
 }
@@ -63,4 +64,39 @@ void camera_set_view_target(Camera *camera, vec3 position, vec3 target,
   glm_vec3_sub(target, position, look_at);
 
   camera_set_view_direction(camera, position, look_at, up);
+}
+
+
+void camera_rotate(Camera *camera, float yaw, float pitch, float roll) {
+    mat4 transform;
+    glm_mat4_inv(camera->view_matrix, transform);
+    
+    vec3 right, up, forward;
+    glm_vec3_copy(transform[0], right);
+    glm_vec3_copy(transform[1], up);
+    vec3 neg_forward = {-transform[2][0], -transform[2][1], -transform[2][2]};
+    glm_vec3_copy(neg_forward, forward);
+    
+    mat4 rotation = GLM_MAT4_IDENTITY_INIT;
+    
+    if (fabsf(yaw) > 0.0001f) {
+        glm_rotate(rotation, yaw, up);
+    }
+    
+    if (fabsf(pitch) > 0.0001f) {
+        glm_rotate(rotation, pitch, right);
+    }
+    
+    if (fabsf(roll) > 0.0001f) {
+        glm_rotate(rotation, roll, forward);
+    }
+    
+    glm_mat4_mul(rotation, transform, transform);
+    
+    glm_mat4_inv(transform, camera->view_matrix);
+}
+
+
+void camera_rotate_fps(Camera *camera, float yaw, float pitch) {
+  camera_rotate(camera, yaw, pitch, 0.0f);
 }

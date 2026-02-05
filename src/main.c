@@ -64,7 +64,7 @@ int main(void) {
     f32 curr_frame_time = (f32)os_now_microseconds();
     f32 dt_us           = curr_frame_time - last_frame_time;
     last_frame_time     = curr_frame_time;
-    f32 dt = dt_us / 1000000.0f;
+    f32 dt              = dt_us / 1000000.0f;
 
     process_input(dt);
     // TODO: later when working on engine stuff
