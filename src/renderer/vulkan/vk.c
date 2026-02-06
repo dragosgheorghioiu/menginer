@@ -131,6 +131,13 @@ void setup_renderer(void) {
   create_texture_image_sampler();
 
   // TODO: load models at start for now: should be per scene
+  // load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
+  //               "src/asset_store/assets/models/viking_room.obj");
+  // create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("viking_room"));
+  //
+  // load_texture_file(&globalAssetStore, STR_LIT("viking_room"), "src/asset_store/assets/models/viking_room.png");
+  // create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
+
   load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
                 "src/asset_store/assets/models/kowalski.obj");
   create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("kowalski"));
@@ -1545,11 +1552,12 @@ internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
 
   HashMap *vert_hm = hash_map_init(scratch_arena.arena, total_vertices);
 
-  vertices.count = total_vertices;
-  vertices.verts = arena_push_array(arena, Vertex, total_vertices);
-
   indices.count   = total_vertices;
   indices.indices = arena_push_array(arena, u32, total_vertices);
+
+  vertices.count = total_vertices;
+  vertices.verts = arena_push_array(arena, Vertex, total_vertices);
+  u64 current_arena_pos = arena_pos(arena);
 
   u32 face_offset   = 0;
   u32 vertex_offset = 0;
@@ -1595,6 +1603,7 @@ internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
     face_offset += face.count;
   }
 
+  arena_pop_to(arena, current_arena_pos + vertex_offset * sizeof(Vertex));
   vertices.count = vertex_offset;
   arena_release_scratch(&scratch_arena);
 }

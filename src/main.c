@@ -53,19 +53,17 @@ int main(void) {
   globalInputEventsAllocator = arena_alloc();
   input_event_queue_init(globalInputEventsAllocator, &globalInputEvents);
 
-  f32 last_frame_time = (f32)precision_timer;
+  f64 last_frame_time = (f64)precision_timer;
 
   setup_window();
   setup_global_shader_compiler();
   setup_renderer();
 
   for (; !windowShouldClose;) {
-    glfwPollEvents();
-
-    f32 curr_frame_time = (f32)os_now_microseconds();
-    f32 dt_us           = curr_frame_time - last_frame_time;
+    u64 curr_frame_time = os_now_microseconds();
+    u64 dt_us           = curr_frame_time - last_frame_time;
     last_frame_time     = curr_frame_time;
-    f32 dt              = dt_us / 1000000.0f;
+    f64 dt = (f64)dt_us / 1000000.0;
 
     process_input(dt);
     // TODO: later when working on engine stuff

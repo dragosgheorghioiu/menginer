@@ -36,8 +36,8 @@ inline internal void handle_mouse_event(InputEvent ie) {
   }
   }
 }
-
-internal void process_input(f32 dt) {
+internal void process_input(f64 dt) {
+  poll_events();
   newMouse->x_pos            = oldMouse->x_pos;
   newMouse->y_pos            = oldMouse->y_pos;
   newMouse->left_click_down  = oldMouse->left_click_down;

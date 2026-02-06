@@ -67,6 +67,7 @@ internal void *arena_push(Arena *arena, u64 size, u64 align, b32 zeroes);
   (T *)arena_push((a), (sizeof(T)), MAX(8, _Alignof(T)), (0))
 
 internal void arena_pop_to(Arena *arena, u64 pos);
+internal u64 arena_pos(Arena *arena);
 
 internal ArenaTemp arena_temp_begin(Arena *arena);
 internal void arena_temp_end(ArenaTemp *arena_temp);

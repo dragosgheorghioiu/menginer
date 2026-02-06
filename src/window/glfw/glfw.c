@@ -114,3 +114,5 @@ internal void mouse_button_callback(GLFWwindow *window, int button, int action,
     };
   }
 }
+
+internal void poll_events(void) { glfwPollEvents(); }
