@@ -71,7 +71,7 @@ internal void arena_pop_to(Arena *arena, u64 pos);
 internal ArenaTemp arena_temp_begin(Arena *arena);
 internal void arena_temp_end(ArenaTemp *arena_temp);
 
-thread_local Arena *scratch_arenas[4] = {NULL, NULL, NULL, NULL};
+thread_local Arena *scratch_arenas[2] = {NULL, NULL};
 
 internal ArenaTemp arena_get_scratch(Arena **conflicing_arenas,
                                      u32 num_conflicts);

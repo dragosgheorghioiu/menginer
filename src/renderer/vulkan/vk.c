@@ -133,7 +133,7 @@ void setup_renderer(void) {
   // TODO: load models at start for now: should be per scene
   load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
                 "src/asset_store/assets/models/kowalski.obj");
-  create_mesh(&globalAssetStore, STR_LIT("kowalski"));
+  create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("kowalski"));
 
   create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"));
 
@@ -891,7 +891,7 @@ inline internal void create_sync_objects(void) {
   }
 }
 
-void draw_frame(void) {
+internal void draw_frame(void) {
   vkWaitForFences(device, 1, &inFlightFences[currentFrame], 1, UINT64_MAX);
 
   u32 image_index = 0;
@@ -1255,10 +1255,10 @@ inline internal void create_descriptor_sets(void) {
 }
 
 void create_texture_from_asset(AssetStore *asset_store, String key) {
-  HashMapGetResult hmg_res = hash_map_get(&asset_store->materials, key);
+  HashMapGetResult hmg_res = hash_map_get_str(&asset_store->materials, key);
   assert(hmg_res.found);
 
-  Texture *texture = (Texture *)hmg_res.res;
+  Texture *texture = (Texture *)hmg_res.res.vval;
   u64 image_size   = texture->width * texture->height * STBI_rgb_alpha;
 
   VkBuffer staging_buffer              = {0};
@@ -1531,50 +1531,70 @@ inline internal void create_depth_resources(void) {
   vkFreeCommandBuffers(device, commandPool, 1, &cb);
 }
 
-void create_mesh(AssetStore *asset_store, String key) {
-  HashMapGetResult hmg_res = hash_map_get(&asset_store->models, key);
+internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
+  ArenaTemp scratch_arena  = arena_get_scratch(NULL, 0);
+  HashMapGetResult hmg_res = hash_map_get_str(&asset_store->models, key);
   assert(hmg_res.found);
 
-  OBJModel *obj_model = (OBJModel *)hmg_res.res;
+  OBJModel *obj_model = (OBJModel *)hmg_res.res.vval;
 
   u64 total_vertices = 0;
   for (u32 i = 0; i < obj_model->face_count; ++i) {
     total_vertices += obj_model->faces[i].count;
   }
 
+  HashMap *vert_hm = hash_map_init(scratch_arena.arena, total_vertices);
+
   vertices.count = total_vertices;
-  vertices.verts = arena_push_array(meng_vk_arena, Vertex, total_vertices);
+  vertices.verts = arena_push_array(arena, Vertex, total_vertices);
 
   indices.count   = total_vertices;
-  indices.indices = arena_push_array(meng_vk_arena, u32, total_vertices);
+  indices.indices = arena_push_array(arena, u32, total_vertices);
 
-  u32 face_offset = 0;
+  u32 face_offset   = 0;
+  u32 vertex_offset = 0;
   for (u32 i = 0; i < obj_model->face_count; ++i) {
     OBJFace face = obj_model->faces[i];
 
     for (u32 j = 0; j < face.count; ++j) {
-      u64 vertex_index  = face.verts[j].vertex_index;
-      u64 normal_index  = face.verts[j].normal_index;
-      u64 texture_index = face.verts[j].texture_index;
+      u64 vertex_index              = face.verts[j].vertex_index;
+      u64 normal_index              = face.verts[j].normal_index;
+      u64 texture_index             = face.verts[j].texture_index;
+      vertices.verts[vertex_offset] = (Vertex){
+          .pos =
+              {
+                  obj_model->vertices[vertex_index][0],
+                  obj_model->vertices[vertex_index][1],
+                  obj_model->vertices[vertex_index][2],
+              },
+          .normal =
+              {
+                  obj_model->normals[normal_index][0],
+                  obj_model->normals[normal_index][1],
+                  obj_model->normals[normal_index][2],
+              },
+          .tex_coord =
+              {
+                  obj_model->texture_coords[texture_index][0],
+                  obj_model->texture_coords[texture_index][1],
+              },
+          .color = {1.0f, 1.0f, 1.0f}};
 
-      // TODO: add normals here
-      vertices.verts[face_offset + j] =
-          (Vertex){.pos =
-                       {
-                           obj_model->vertices[vertex_index][0],
-                           obj_model->vertices[vertex_index][1],
-                           obj_model->vertices[vertex_index][2],
-                       },
-                   .tex_coord =
-                       {
-                           obj_model->texture_coords[texture_index][0],
-                           obj_model->texture_coords[texture_index][1],
-                       },
-                   .color = {1.0f, 1.0f, 1.0f}};
 
-      indices.indices[face_offset + j] = face_offset + j;
+      HashMapGetResult vert_search_res = hash_map_get_vert(vert_hm, &vertices.verts[vertex_offset]);
+
+      if (!vert_search_res.found) {
+        indices.indices[face_offset + j] = vertex_offset;
+        hash_map_set_vert(vert_hm, &vertices.verts[vertex_offset], (vertex_offset));
+        ++vertex_offset;
+      } else {
+        indices.indices[face_offset + j] = vert_search_res.res.ival;
+      }
     }
 
     face_offset += face.count;
   }
+
+  vertices.count = vertex_offset;
+  arena_release_scratch(&scratch_arena);
 }

@@ -8,7 +8,7 @@
 
 #include "third_party/cglm/include/cglm/cglm.h"
 #define CGLM_FORCE_DEPTH_ZERO_TO_ONE
-#define CGLM_FORCE_LEFT_HANDED
+// #define CGLM_FORCE_LEFT_HANDED
 
 #include "third_party/glfw/include/GLFW/glfw3.h"
 

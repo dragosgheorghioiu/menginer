@@ -1,8 +1,10 @@
 #include "hash_map.h"
 #include "arena.h"
+#include "os.h"
 #include "strings.h"
+#include <string.h>
 
-HashMap *hash_map_init(Arena *arena, u64 cap) {
+internal HashMap *hash_map_init(Arena *arena, u64 cap) {
   HashMap *hm   = arena_push_array(arena, HashMap, 1);
   hm->buckets   = arena_push_array(arena, BucketList, cap);
   hm->cap       = cap;
@@ -11,7 +13,20 @@ HashMap *hash_map_init(Arena *arena, u64 cap) {
   return hm;
 }
 
-b32 hash_map_set(HashMap *hm, String key, void *value) {
+internal b32 hash_map_set_str(HashMap *hm, String key, void *value) {
+  BucketNodeKey bn_key     = {.skey = key};
+  BucketNodeValue bn_value = {.vval = value};
+  return hash_map_set_(hm, bn_key, bn_value, HASH_MAP_BUCKET_KEY_TYPE_STRING);
+}
+
+internal b32 hash_map_set_vert(HashMap *hm, Vertex *key, u32 value) {
+  BucketNodeKey bn_key = {.vkey = key};
+  BucketNodeValue bn_value = {.ival = value};
+  return hash_map_set_(hm, bn_key, bn_value, HASH_MAP_BUCKET_KEY_TYPE_VERTEX);
+}
+
+inline internal b32 hash_map_set_(HashMap *hm, BucketNodeKey key, BucketNodeValue value,
+                                  enum BucketKeyType key_type) {
   BucketNode *new_node = NULL;
   if (hm->free_bucket_nodes.first != NULL) {
     new_node                    = hm->free_bucket_nodes.first;
@@ -20,10 +35,22 @@ b32 hash_map_set(HashMap *hm, String key, void *value) {
     new_node = arena_push_array(hm->allocator, BucketNode, 1);
   }
   new_node->next  = NULL;
-  new_node->key   = key;
   new_node->value = value;
+  new_node->key   = key;
+  u64 index       = 0;
 
-  u64 index = str_gen_hash(key) % hm->cap;
+  switch (key_type) {
+  case HASH_MAP_BUCKET_KEY_TYPE_STRING: {
+    index = str_gen_hash(new_node->key.skey) % hm->cap;
+  } break;
+  case HASH_MAP_BUCKET_KEY_TYPE_VERTEX: {
+    index = vertex_gen_hash(new_node->key.vkey) % hm->cap;
+  } break;
+  default: {
+    puts("invalid key type in hash map");
+    os_abort(1);
+  }
+  }
 
   if (hm->buckets[index].first != NULL) {
     BucketNode *temp         = hm->buckets[index].first;
@@ -42,14 +69,47 @@ b32 hash_map_set(HashMap *hm, String key, void *value) {
   return 0;
 }
 
-HashMapGetResult hash_map_get(HashMap *hm, String key) {
-  HashMapGetResult res    = {0};
-  u64 index               = str_gen_hash(key) % hm->cap;
-  BucketList bucket       = hm->buckets[index];
-  BucketNode *bucket_node = bucket.first;
+internal HashMapGetResult hash_map_get_str(HashMap *hm, String key) {
+  BucketNodeKey bn_key = {.skey = key};
+  return hash_map_get_(hm, bn_key, HASH_MAP_BUCKET_KEY_TYPE_STRING);
+}
 
-  for (;bucket_node != NULL && !str_eq(bucket_node->key, key);) {
-    bucket_node = bucket_node->next;
+internal HashMapGetResult hash_map_get_vert(HashMap *hm, Vertex *key) {
+  BucketNodeKey bn_key = {.vkey = key};
+  return hash_map_get_(hm, bn_key, HASH_MAP_BUCKET_KEY_TYPE_VERTEX);
+}
+
+inline internal HashMapGetResult hash_map_get_(HashMap *hm, BucketNodeKey key,
+                                               enum BucketKeyType key_type) {
+  HashMapGetResult res    = {0};
+  BucketList bucket       = {0};
+  BucketNode *bucket_node = {0};
+  u64 index               = 0;
+
+  switch (key_type) {
+  case HASH_MAP_BUCKET_KEY_TYPE_STRING: {
+    index       = str_gen_hash(key.skey) % hm->cap;
+    bucket      = hm->buckets[index];
+    bucket_node = bucket.first;
+
+    for (; bucket_node != NULL && !str_eq(bucket_node->key.skey, key.skey);) {
+      bucket_node = bucket_node->next;
+    }
+  } break;
+  case HASH_MAP_BUCKET_KEY_TYPE_VERTEX: {
+    index       = vertex_gen_hash(key.vkey) % hm->cap;
+    bucket      = hm->buckets[index];
+    bucket_node = bucket.first;
+
+    for (;
+         bucket_node != NULL && !vertex_eq(bucket_node->key.vkey, key.vkey);) {
+      bucket_node = bucket_node->next;
+    }
+  } break;
+  default: {
+    puts("invalid key type in hash map");
+    os_abort(1);
+  }
   }
 
   if (bucket_node != NULL) {
@@ -59,13 +119,44 @@ HashMapGetResult hash_map_get(HashMap *hm, String key) {
   return res;
 }
 
-b32 hash_map_delete(HashMap *hm, String key) {
-  u64 index               = str_gen_hash(key) % hm->cap;
-  BucketList *bucket      = &hm->buckets[index];
-  BucketNode *bucket_node = bucket->first;
+internal b32 hash_map_delete_str(HashMap *hm, String key) {
+  BucketNodeKey bn_key = {.skey = key};
+  return hash_map_delete_(hm, bn_key, HASH_MAP_BUCKET_KEY_TYPE_STRING);
+}
 
-  for (; bucket_node != NULL && !str_eq(bucket_node->key, key);) {
-    bucket_node = bucket_node->next;
+internal b32 hash_map_delete_vert(HashMap *hm, Vertex *key) {
+  BucketNodeKey bn_key = {.vkey = key};
+  return hash_map_delete_(hm, bn_key, HASH_MAP_BUCKET_KEY_TYPE_VERTEX);
+}
+
+internal b32 hash_map_delete_(HashMap *hm, BucketNodeKey key,
+                              enum BucketKeyType key_type) {
+  BucketList *bucket      = {0};
+  BucketNode *bucket_node = {0};
+  switch (key_type) {
+  case HASH_MAP_BUCKET_KEY_TYPE_STRING: {
+    u64 index               = str_gen_hash(key.skey) % hm->cap;
+    BucketList *bucket      = &hm->buckets[index];
+    BucketNode *bucket_node = bucket->first;
+
+    for (; bucket_node != NULL && !str_eq(bucket_node->key.skey, key.skey);) {
+      bucket_node = bucket_node->next;
+    }
+  } break;
+  case HASH_MAP_BUCKET_KEY_TYPE_VERTEX: {
+    u64 index               = vertex_gen_hash(key.vkey) % hm->cap;
+    BucketList *bucket      = &hm->buckets[index];
+    BucketNode *bucket_node = bucket->first;
+
+    for (;
+         bucket_node != NULL && !vertex_eq(bucket_node->key.vkey, key.vkey);) {
+      bucket_node = bucket_node->next;
+    }
+  }
+  default: {
+    puts("unsupported key type");
+    os_abort(1);
+  }
   }
 
   if (bucket_node == NULL) {

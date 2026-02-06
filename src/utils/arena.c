@@ -115,7 +115,7 @@ internal void arena_temp_end(ArenaTemp *arena_temp) {
 internal ArenaTemp arena_get_scratch(Arena **conflicing_arenas,
                                      u32 num_conflicts) {
   i32 scratch_index = -1;
-  for (i32 i = 0; i < 4; ++i) {
+  for (i32 i = 0; i < 2; ++i) {
     b32 found_conflict = 0;
     for (u32 j = 0; j < num_conflicts; ++j) {
       if (scratch_arenas[i] == conflicing_arenas[j]) {

@@ -7,14 +7,15 @@
 
 typedef struct Vertex Vertex;
 struct Vertex {
-  vec3 color;
   vec3 pos;
+  vec3 normal;
+  vec3 color;
   vec2 tex_coord;
 };
 
 typedef struct AttributeDescriptions AttributeDescriptions;
 struct AttributeDescriptions {
-  VkVertexInputAttributeDescription viad[3];
+  VkVertexInputAttributeDescription viad[4];
   u64 count;
 };
 
@@ -27,6 +28,7 @@ struct UniformBufferObject {
 
 internal VkVertexInputBindingDescription get_binding_description(void);
 internal AttributeDescriptions get_attribute_descriptions(void);
+internal b32 vertex_eq(Vertex *v1, Vertex *v2);
 internal u64 vertex_gen_hash(Vertex *vert);
 
 #endif // MENG_VERTEX_H

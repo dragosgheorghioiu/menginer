@@ -71,6 +71,7 @@ build_shaderc() {
 # build deps
 # -------------------------
 MENG_BUILD_DIR="bin/$1/"
+mkdir -p $MENG_BUILD_DIR
 
 LDFLAGS=""
 case "$(uname -s)" in
@@ -127,7 +128,6 @@ esac
 # -------------------------
 # build engine
 # -------------------------
-mkdir -p "bin/$1"
 clang $CFLAGS src/main.c \
   $SHADERC_DYN_LIB_BUILD \
   $GLFW_LIB \

@@ -3,13 +3,30 @@
 #ifndef HASHMAP_MENG_
 #define HASHMAP_MENG_
 
+#include "../renderer/vertex/vertex.h"
 #include "strings.h"
 
+enum BucketKeyType {
+  HASH_MAP_BUCKET_KEY_TYPE_STRING,
+  HASH_MAP_BUCKET_KEY_TYPE_VERTEX
+};
+
+typedef union BucketNodeKey BucketNodeKey;
+union BucketNodeKey {
+  String skey;
+  Vertex *vkey;
+};
+
+typedef union BucketNodeValue BucketNodeValue;
+union BucketNodeValue {
+  void *vval;
+  u32 ival;
+};
 
 typedef struct BucketNode BucketNode;
 struct BucketNode {
-  void *value;
-  String key;
+  BucketNodeKey key;
+  BucketNodeValue value;
 
   BucketNode *prev;
   BucketNode *next;
@@ -34,15 +51,25 @@ struct HashMap {
 
 typedef struct HashMapGetResult HashMapGetResult;
 struct HashMapGetResult {
-  void *res;
+  BucketNodeValue res;
   b32 found;
 };
 
-HashMap *hash_map_init(Arena *arena, u64 cap);
-b32 hash_map_set(HashMap *hm, String key, void *value);
+internal HashMap *hash_map_init(Arena *arena, u64 cap);
 
-HashMapGetResult hash_map_get(HashMap *hm, String key);
+inline internal b32 hash_map_set_(HashMap *hm, BucketNodeKey key, BucketNodeValue value,
+                                  enum BucketKeyType key_type);
+internal b32 hash_map_set_str(HashMap *hm, String key, void *value);
+internal b32 hash_map_set_vert(HashMap *hm, Vertex *key, u32 value);
 
-b32 hash_map_delete(HashMap *hm, String key);
+inline internal HashMapGetResult hash_map_get_(HashMap *hm, BucketNodeKey key,
+                                               enum BucketKeyType key_type);
+internal HashMapGetResult hash_map_get_str(HashMap *hm, String key);
+internal HashMapGetResult hash_map_get_vert(HashMap *hm, Vertex *key);
+
+inline internal b32 hash_map_delete_(HashMap *hm, BucketNodeKey key,
+                                     enum BucketKeyType key_type);
+internal b32 hash_map_delete_str(HashMap *hm, String key);
+internal b32 hash_map_delete_vert(HashMap *hm, Vertex *key);
 
 #endif // HASHMAP_MENG_

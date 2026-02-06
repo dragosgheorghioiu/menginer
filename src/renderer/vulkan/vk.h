@@ -191,16 +191,12 @@ inline internal void create_image(u32 width, u32 height, VkFormat format,
 inline internal VkFormat find_supported_format(void);
 
 
-// loop functions
-void draw_frame(void);
-
 internal VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
     VkDebugUtilsMessageTypeFlagsEXT messageType,
     const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData, void *pUserData);
 
 
-void create_mesh(AssetStore *asset_store, String key);
 void create_texture_from_asset(AssetStore *asset_store, String key);
 
 // TODO: should check if should call vkDestroy

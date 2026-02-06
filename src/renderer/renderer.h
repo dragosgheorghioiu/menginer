@@ -10,7 +10,7 @@ void setup_renderer(void);
 void cleanup_renderer(void);
 
 global_variable Arena *draw_frame_arena;
-void draw_frame(void);
+internal void draw_frame(void);
 
 
 // the renderer should be able to load textures and models and load them indepenedently
@@ -18,7 +18,7 @@ void draw_frame(void);
 
 global_variable b32 windowResizeEvent;
 
-void create_mesh(AssetStore *asset_store, String key);
+internal void create_mesh(Arena *arena, AssetStore *asset_store, String key);
 
 
 

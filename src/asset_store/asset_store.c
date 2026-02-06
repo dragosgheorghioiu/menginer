@@ -211,7 +211,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
                   material_name);
   }
 
-  hash_map_set(&asset_store->models, key, parsed_obj);
+  hash_map_set_str(&asset_store->models, key, parsed_obj);
   arena_release_scratch(&load_obj_scratch_arena);
 }
 
@@ -236,7 +236,7 @@ internal void load_texture_file(AssetStore *asset_store, String key,
   texture->channels = channels;
   texture->pixels   = pixels;
 
-  hash_map_set(&asset_store->materials, key, texture);
+  hash_map_set_str(&asset_store->materials, key, texture);
 }
 
 inline internal void load_material(AssetStore *asset_store, String key,
