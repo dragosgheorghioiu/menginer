@@ -9,7 +9,37 @@ internal void input_event_queue_init(Arena *arena, InputEvents *input_events) {
   input_events->events = arena_push_array(arena, InputEvent, EVENT_CAP);
 }
 
-void process_input(f32 dt) {
+inline internal void handle_mouse_event(InputEvent ie) {
+  {
+    switch (ie.me.type) {
+    case MOUSE_MOVE: {
+      newMouse->x_pos = ie.me.pos_x;
+      newMouse->y_pos = ie.me.pos_y;
+
+      if (newMouse->left_click_down && oldMouse->left_click_down) {
+        f32 delta_x           = (f32)(newMouse->x_pos - oldMouse->x_pos);
+        f32 delta_y           = (f32)(newMouse->y_pos - oldMouse->y_pos);
+        const f32 sensitivity = 0.002f;
+        camera_rotate_fps(&globalCamera, delta_x * sensitivity,
+                          -delta_y * sensitivity);
+      }
+    } break;
+    case MOUSE_BUTTON_CLICK: {
+      if (ie.me.button == MENG_MOUSE_BUTTON_LEFT) {
+        newMouse->left_click_down = ie.me.action;
+      } else if (ie.me.button == MENG_MOUSE_BUTTON_RIGHT) {
+        newMouse->right_click_down = ie.me.action;
+      }
+    } break;
+    default: {
+      puts("unsupported mouse event type");
+      os_abort(1);
+    }
+    }
+  }
+}
+
+internal void process_input(f32 dt) {
   newMouse->x_pos            = oldMouse->x_pos;
   newMouse->y_pos            = oldMouse->y_pos;
   newMouse->left_click_down  = oldMouse->left_click_down;
@@ -26,31 +56,11 @@ void process_input(f32 dt) {
       newInput[ie.ke.key_code].is_down = ie.ke.state;
     } break;
     case INPUT_EVENT_MOUSE: {
-      switch (ie.me.type) {
-      case MOUSE_MOVE: {
-        newMouse->x_pos = ie.me.pos_x;
-        newMouse->y_pos = ie.me.pos_y;
-
-        if (newMouse->left_click_down && oldMouse->left_click_down) {
-          f32 delta_x           = (f32)(newMouse->x_pos - oldMouse->x_pos);
-          f32 delta_y           = (f32)(newMouse->y_pos - oldMouse->y_pos);
-          const f32 sensitivity = 0.002f;
-          camera_rotate_fps(&globalCamera, delta_x * sensitivity,
-                            delta_y * sensitivity);
-        }
-      } break;
-      case MOUSE_BUTTON_CLICK: {
-        if (ie.me.button == MENG_MOUSE_BUTTON_LEFT) {
-          newMouse->left_click_down = ie.me.action;
-        } else if (ie.me.button == MENG_MOUSE_BUTTON_RIGHT) {
-          newMouse->right_click_down = ie.me.action;
-        }
-      } break;
-      default: {
-        puts("unsupported mouse event type");
-        os_abort(1);
-      }
-      }
+      handle_mouse_event(ie);
+    } break;
+    default: {
+      puts("unsupported event type");
+      os_abort(1);
     }
     }
   }

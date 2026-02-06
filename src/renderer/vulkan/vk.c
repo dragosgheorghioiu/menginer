@@ -155,7 +155,7 @@ void setup_renderer(void) {
   // camera_set_ortho_proj(&globalCamera, -aspect, aspect, -1.0f, 1.0f, -1.0f,
   //                       1.0f);
 
-  entity_init(&entity, (vec3){0.0f, 0.0f, 0.5f}, (vec3){0.0f, 0.0f, 0.0f},
+  entity_init(&entity, (vec3){0.0f, 0.0f, -1.5f}, (vec3){0.0f, 0.0f, 0.0f},
               (vec3){1.0f, 1.0f, 1.0f});
 
   camera_set_view_target(&globalCamera, (vec3){0.0f, 0.0f, 0.0f},
@@ -601,7 +601,7 @@ inline internal void create_graphics_pipeline(void) {
       .polygonMode             = VK_POLYGON_MODE_FILL,
       .lineWidth               = 1.0f,
       .cullMode                = VK_CULL_MODE_BACK_BIT,
-      .frontFace               = VK_FRONT_FACE_COUNTER_CLOCKWISE};
+      .frontFace               = VK_FRONT_FACE_CLOCKWISE};
 
   // multisampling
   VkPipelineMultisampleStateCreateInfo mm_ci = {

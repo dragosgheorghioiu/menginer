@@ -78,15 +78,12 @@ internal BufferSize query_window_framebuffer_size(void) {
   };
 }
 
-
 internal void wait_for_window_events(void) { glfwWaitEvents(); }
-
 
 internal void window_close_callback(GLFWwindow *window) {
   UNUSED(window);
   windowShouldClose = 1;
 }
-
 
 internal void mouse_callback(GLFWwindow *window, f64 xpos, f64 ypos) {
   if (globalInputEvents.count < globalInputEvents.cap) {
@@ -94,6 +91,7 @@ internal void mouse_callback(GLFWwindow *window, f64 xpos, f64 ypos) {
         .event_type = INPUT_EVENT_MOUSE,
         .me =
             {
+                .type  = MOUSE_MOVE,
                 .pos_x = xpos,
                 .pos_y = ypos,
             },
@@ -101,17 +99,17 @@ internal void mouse_callback(GLFWwindow *window, f64 xpos, f64 ypos) {
   }
 }
 
-
-internal void mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
+internal void mouse_button_callback(GLFWwindow *window, int button, int action,
+                                    int mods) {
   if (globalInputEvents.count < globalInputEvents.cap) {
     globalInputEvents.events[globalInputEvents.count++] = (InputEvent){
         .event_type = INPUT_EVENT_MOUSE,
         .me =
             {
-                .type = MOUSE_BUTTON_CLICK,
+                .type   = MOUSE_BUTTON_CLICK,
                 .button = GLFW_MOUSE_BUTTON_MAPPING[button],
                 .action = (action == GLFW_PRESS),
-                .mods = mods,
+                .mods   = mods,
             },
     };
   }

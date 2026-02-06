@@ -79,7 +79,7 @@ global_variable f32 last_frame_time;
 global_variable UniformBufferObject ubo;
 
 internal void input_event_queue_init(Arena *arena, InputEvents *input_events);
-void process_input(f32 dt);
+internal void process_input(f32 dt);
 
 #define TAPPED(i, key)                                                         \
   ((i) == (key) && (newInput[i].is_down) && !(oldInput[i].is_down))
