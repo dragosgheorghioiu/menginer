@@ -11,6 +11,15 @@ struct Camera {
   enum CameraProjectionType type;
   mat4 projection_matrix;
   mat4 view_matrix;
+
+  vec3 position;
+  vec3 front;
+  vec3 up;
+  vec3 right;
+  vec3 world_up;
+
+  f32 yaw;
+  f32 pitch;
 };
 
 // projection matrix
@@ -26,9 +35,13 @@ internal void camera_set_view_direction(Camera *camera, vec3 position,
 internal void camera_set_view_target(Camera *camera, vec3 position, vec3 target,
                                      vec3 up);
 
-void camera_rotate(Camera *camera, float yaw, float pitch, float roll);
-void camera_rotate_fps(Camera *camera, float yaw, float pitch);
-void camera_rotate_world(Camera *camera, float yaw, float pitch, float roll);
+inline internal void camera_update_vectors(Camera *camera);
+internal void camera_move_fps(Camera *camera, vec3 direction, f32 speed);
+internal void camera_look_fps(Camera *camera, f32 x_offset, f32 y_offset);
+internal void camera_rotate_fps(Camera *camera, f32 x_offset, f32 y_offset,
+                                f32 sensitivity);
+internal void camera_init(Camera *camera, enum CameraProjectionType type,
+                          f32 aspect);
 
 global_variable Camera globalCamera;
 

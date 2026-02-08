@@ -157,16 +157,10 @@ void setup_renderer(void) {
   // TODO: do resize when changing swapchain
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
 
-  camera_set_persp_proj(&globalCamera, glm_rad(50.0f), aspect, 0.1f, 10.0f);
+  camera_init(&globalCamera, PERSPECTIVE, aspect);
 
-  // camera_set_ortho_proj(&globalCamera, -aspect, aspect, -1.0f, 1.0f, -1.0f,
-  //                       1.0f);
-
-  entity_init(&entity, (vec3){0.0f, 0.0f, -1.5f}, (vec3){0.0f, 0.0f, 0.0f},
+  entity_init(&entity, (vec3){0.0f, -0.4f, 1.5f}, (vec3){0.0f, 180.0f, 0.0f},
               (vec3){1.0f, 1.0f, 1.0f});
-
-  camera_set_view_target(&globalCamera, (vec3){0.0f, 0.0f, 0.0f},
-                         entity.position, (vec3){0.0f, -1.0f, 0.0f});
 
   glm_mat4_copy(globalCamera.projection_matrix, ubo.proj);
   glm_mat4_copy(globalCamera.view_matrix, ubo.view);

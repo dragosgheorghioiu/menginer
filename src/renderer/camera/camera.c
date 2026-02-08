@@ -2,8 +2,9 @@
 
 #include <math.h>
 
-void camera_set_ortho_proj(Camera *camera, f32 left, f32 right, f32 top,
-                           f32 bottom, f32 near_plane, f32 far_plane) {
+internal void camera_set_ortho_proj(Camera *camera, f32 left, f32 right,
+                                    f32 top, f32 bottom, f32 near_plane,
+                                    f32 far_plane) {
   glm_mat4_identity(camera->projection_matrix);
   camera->projection_matrix[0][0] = 2.0f / (right - left);
   camera->projection_matrix[1][1] = 2.0f / (bottom - top);
@@ -15,8 +16,8 @@ void camera_set_ortho_proj(Camera *camera, f32 left, f32 right, f32 top,
   camera->type = ORTHOGRAPHIC;
 }
 
-void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near_plane,
-                           f32 far_plane) {
+internal void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect,
+                                    f32 near_plane, f32 far_plane) {
   f32 tan_half_fovy = tan(fovy / 2.0f);
 
   glm_mat4_zero(camera->projection_matrix);
@@ -31,8 +32,8 @@ void camera_set_persp_proj(Camera *camera, f32 fovy, f32 aspect, f32 near_plane,
   camera->type = PERSPECTIVE;
 }
 
-void camera_set_view_direction(Camera *camera, vec3 position, vec3 direction,
-                               vec3 up) {
+internal void camera_set_view_direction(Camera *camera, vec3 position,
+                                        vec3 direction, vec3 up) {
   vec3 w, u, v;
 
   glm_vec3_normalize_to(direction, w);
@@ -58,63 +59,99 @@ void camera_set_view_direction(Camera *camera, vec3 position, vec3 direction,
   camera->view_matrix[3][2] = -glm_vec3_dot(w, position);
 }
 
-void camera_set_view_target(Camera *camera, vec3 position, vec3 target,
-                            vec3 up) {
+internal void camera_set_view_target(Camera *camera, vec3 position, vec3 target,
+                                     vec3 up) {
   vec3 look_at;
   glm_vec3_sub(target, position, look_at);
 
   camera_set_view_direction(camera, position, look_at, up);
 }
 
-void camera_rotate(Camera *camera, float yaw, float pitch, float roll) {
-  mat4 transform;
-  glm_mat4_inv(camera->view_matrix, transform);
+inline internal void camera_update_vectors(Camera *camera) {
+  vec3 front;
+  front[0] = cosf(glm_rad(camera->yaw)) * cosf(glm_rad(camera->pitch));
+  front[1] = sinf(glm_rad(camera->pitch));
+  front[2] = sinf(glm_rad(camera->yaw)) * cosf(glm_rad(camera->pitch));
+  glm_vec3_normalize_to(front, camera->front);
 
-  vec3 right, up, forward;
-  glm_vec3_copy(transform[0], right);
-  glm_vec3_copy(transform[1], up);
-  vec3 neg_forward = {-transform[2][0], -transform[2][1], -transform[2][2]};
-  glm_vec3_copy(neg_forward, forward);
+  glm_vec3_cross(camera->front, camera->world_up, camera->right);
+  glm_vec3_normalize(camera->right);
 
-  mat4 rotation = GLM_MAT4_IDENTITY_INIT;
+  glm_vec3_cross(camera->right, camera->front, camera->up);
+  glm_vec3_normalize(camera->up);
 
-  if (fabsf(yaw) > 0.0001f) {
-    glm_rotate(rotation, yaw, up);
-  }
-
-  if (fabsf(pitch) > 0.0001f) {
-    glm_rotate(rotation, pitch, right);
-  }
-
-  if (fabsf(roll) > 0.0001f) {
-    glm_rotate(rotation, roll, forward);
-  }
-
-  glm_mat4_mul(rotation, transform, transform);
-
-  glm_mat4_inv(transform, camera->view_matrix);
+  vec3 target;
+  glm_vec3_add(camera->position, camera->front, target);
+  glm_lookat(camera->position, target, camera->up, camera->view_matrix);
 }
 
-void camera_rotate_fps(Camera *camera, float yaw, float pitch) {
-  mat4 transform;
-  glm_mat4_inv(camera->view_matrix, transform);
+internal void camera_move_fps(Camera *camera, vec3 direction, f32 speed) {
+  vec3 flat_front = {camera->front[0], 0.0f, camera->front[2]};
+  glm_vec3_normalize(flat_front);
 
-  vec3 world_up = {0.0f, 1.0f, 0.0f};
+  vec3 move;
 
-  vec3 right;
-  glm_vec3_copy(transform[0], right);
+  glm_vec3_scale(flat_front, direction[2] * speed, move);
+  glm_vec3_add(camera->position, move, camera->position);
 
-  mat4 rotation = GLM_MAT4_IDENTITY_INIT;
+  glm_vec3_scale(camera->right, direction[0] * speed, move);
+  glm_vec3_add(camera->position, move, camera->position);
 
-  if (fabsf(yaw) > 0.0001f) {
-    glm_rotate(rotation, yaw, world_up);
+  glm_vec3_scale(camera->world_up, direction[1] * speed, move);
+  glm_vec3_add(camera->position, move, camera->position);
+
+  camera_update_vectors(camera);
+}
+
+internal void camera_look_fps(Camera *camera, f32 x_offset, f32 y_offset) {
+  camera->yaw += x_offset;
+  camera->pitch += y_offset;
+
+  if (camera->pitch > 89.0f)
+    camera->pitch = 89.0f;
+  if (camera->pitch < -89.0f)
+    camera->pitch = -89.0f;
+
+  camera_update_vectors(camera);
+}
+
+internal void camera_rotate_fps(Camera *camera, f32 x_offset, f32 y_offset,
+                                f32 sensitivity) {
+  x_offset *= sensitivity;
+  y_offset *= sensitivity;
+
+  camera->yaw += x_offset;
+  camera->pitch += y_offset;
+
+  if (camera->pitch > 89.0f)
+    camera->pitch = 89.0f;
+  if (camera->pitch < -89.0f)
+    camera->pitch = -89.0f;
+
+  camera_update_vectors(camera);
+}
+
+internal void camera_init(Camera *camera, enum CameraProjectionType type,
+                          f32 aspect) {
+  camera->type = type;
+  switch (type) {
+  case PERSPECTIVE: {
+    camera_set_persp_proj(&globalCamera, glm_rad(50.0f), aspect, 0.1f, 10.0f);
+  } break;
+  case ORTHOGRAPHIC: {
+    camera_set_ortho_proj(&globalCamera, -aspect, aspect, -1.0f, 1.0f, -1.0f,
+                          1.0f);
+  } break;
   }
 
-  if (fabsf(pitch) > 0.0001f) {
-    glm_rotate(rotation, pitch, right);
-  }
+  glm_vec3_zero(camera->position);
 
-  glm_mat4_mul(rotation, transform, transform);
+  camera->world_up[0] = 0.0f;
+  camera->world_up[1] = 1.0f;
+  camera->world_up[2] = 0.0f;
 
-  glm_mat4_inv(transform, camera->view_matrix);
+  camera->yaw   = -90.0f;
+  camera->pitch = 0.0f;
+
+  camera_update_vectors(camera);
 }

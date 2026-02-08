@@ -18,9 +18,8 @@ inline internal void handle_mouse_event(InputEvent ie) {
     if (newMouse->right_click_down && oldMouse->right_click_down) {
       f32 delta_x           = (f32)(newMouse->x_pos - oldMouse->x_pos);
       f32 delta_y           = (f32)(newMouse->y_pos - oldMouse->y_pos);
-      const f32 sensitivity = 0.002f;
-      camera_rotate_fps(&globalCamera, delta_x * sensitivity,
-                        delta_y * sensitivity);
+      const f32 sensitivity = 0.1f;
+      camera_rotate_fps(&globalCamera, -delta_x, delta_y, sensitivity);
     }
   } break;
   case MOUSE_BUTTON_CLICK: {
@@ -36,6 +35,7 @@ inline internal void handle_mouse_event(InputEvent ie) {
   }
   }
 }
+
 internal void process_input(f64 dt) {
   poll_events();
   newMouse->x_pos            = oldMouse->x_pos;
@@ -89,6 +89,25 @@ internal void process_input(f64 dt) {
     }
     if (PRESSED_KEY(i, MENG_KEY_DOWN)) {
       entity.position[2] += 1.0f * dt;
+    }
+
+    if (PRESSED_KEY(i, MENG_KEY_D)) {
+      camera_move_fps(&globalCamera, (vec3){1.0f, 0.0f, 0.0f}, 1.0f * dt);
+    }
+    if (PRESSED_KEY(i, MENG_KEY_A)) {
+      camera_move_fps(&globalCamera, (vec3){1.0f, 0.0f, 0.0f}, -1.0f * dt);
+    }
+    if (PRESSED_KEY(i, MENG_KEY_E)) {
+      camera_move_fps(&globalCamera, (vec3){0.0f, 1.0f, 0.0f}, 1.0f * dt);
+    }
+    if (PRESSED_KEY(i, MENG_KEY_Q)) {
+      camera_move_fps(&globalCamera, (vec3){0.0f, 1.0f, 0.0f}, -1.0f * dt);
+    }
+    if (PRESSED_KEY(i, MENG_KEY_S)) {
+      camera_move_fps(&globalCamera, (vec3){0.0f, 0.0f, 1.0f}, 1.0f * dt);
+    }
+    if (PRESSED_KEY(i, MENG_KEY_W)) {
+      camera_move_fps(&globalCamera, (vec3){0.0f, 0.0f, 1.0f}, -1.0f * dt);
     }
   }
 
