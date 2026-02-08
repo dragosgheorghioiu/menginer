@@ -4,7 +4,6 @@ internal void asset_store_init(Arena *arena, AssetStore *asset_store) {
   asset_store->materials = *hash_map_init(arena, 256);
   asset_store->models    = *hash_map_init(arena, 256);
   asset_store->sounds    = *hash_map_init(arena, 256);
-  asset_store->materials = *hash_map_init(arena, 256);
   asset_store->allocator = arena;
 }
 
@@ -256,13 +255,17 @@ inline internal void load_material(AssetStore *asset_store, String key,
     String line_str   = str_from_cstr((char *)line);
     StringArray words = str_split_array_words_ws(scratch_arena.arena, line_str);
 
+    if (words.count == 0) {
+      continue;
+    }
+
     if (str_eq(words.strs[0], STR_LIT("newmtl")) &&
         str_eq(words.strs[1], material_name)) {
       enable_parsing = 1;
       continue;
     }
 
-    if (words.count == 0 || !enable_parsing) {
+    if (!enable_parsing) {
       continue;
     }
 

@@ -65,6 +65,14 @@ internal void process_input(f64 dt) {
   // reset event count
   globalInputEvents.count = 0;
 
+  b32 camera_mode = 0;
+  if (newMouse->right_click_down == 1) {
+    camera_mode = 1;
+    hide_cursor();
+  } else {
+    show_cursor();
+  }
+
   for (u32 i = 0; i < MENG_KEY_COUNT; ++i) {
     if (i == MENG_KEY_ESCAPE && newInput[i].is_down) {
       close_window();
@@ -91,30 +99,24 @@ internal void process_input(f64 dt) {
       entity.position[2] += 1.0f * dt;
     }
 
-    if (PRESSED_KEY(i, MENG_KEY_D)) {
+    if (camera_mode && PRESSED_KEY(i, MENG_KEY_D)) {
       camera_move_fps(&globalCamera, (vec3){1.0f, 0.0f, 0.0f}, 1.0f * dt);
     }
-    if (PRESSED_KEY(i, MENG_KEY_A)) {
+    if (camera_mode && PRESSED_KEY(i, MENG_KEY_A)) {
       camera_move_fps(&globalCamera, (vec3){1.0f, 0.0f, 0.0f}, -1.0f * dt);
     }
-    if (PRESSED_KEY(i, MENG_KEY_E)) {
+    if (camera_mode && PRESSED_KEY(i, MENG_KEY_E)) {
       camera_move_fps(&globalCamera, (vec3){0.0f, 1.0f, 0.0f}, 1.0f * dt);
     }
-    if (PRESSED_KEY(i, MENG_KEY_Q)) {
+    if (camera_mode && PRESSED_KEY(i, MENG_KEY_Q)) {
       camera_move_fps(&globalCamera, (vec3){0.0f, 1.0f, 0.0f}, -1.0f * dt);
     }
-    if (PRESSED_KEY(i, MENG_KEY_S)) {
+    if (camera_mode && PRESSED_KEY(i, MENG_KEY_S)) {
       camera_move_fps(&globalCamera, (vec3){0.0f, 0.0f, 1.0f}, 1.0f * dt);
     }
-    if (PRESSED_KEY(i, MENG_KEY_W)) {
+    if (camera_mode && PRESSED_KEY(i, MENG_KEY_W)) {
       camera_move_fps(&globalCamera, (vec3){0.0f, 0.0f, 1.0f}, -1.0f * dt);
     }
-  }
-
-  if (newMouse->right_click_down == 1) {
-    hide_cursor();
-  } else {
-    show_cursor();
   }
 
   // swap buffers

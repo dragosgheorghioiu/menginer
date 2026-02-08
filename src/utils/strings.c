@@ -190,7 +190,6 @@ internal StringArray str_split_array_words(Arena *arena, String str,
 
   stra.count = count;
   stra.strs  = arena_push_array(arena, String, count);
-  assert(stra.count > 0);
 
   l     = str.str;
   end   = l + str.size;

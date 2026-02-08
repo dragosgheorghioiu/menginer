@@ -135,7 +135,8 @@ void setup_renderer(void) {
   //               "src/asset_store/assets/models/viking_room.obj");
   // create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("viking_room"));
   //
-  // load_texture_file(&globalAssetStore, STR_LIT("viking_room"), "src/asset_store/assets/models/viking_room.png");
+  // load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
+  // "src/asset_store/assets/models/viking_room.png");
   // create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
 
   load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
@@ -1539,65 +1540,83 @@ internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
 
   OBJModel *obj_model = (OBJModel *)hmg_res.res.vval;
 
-  u64 total_vertices = 0;
+  u64 total_indices = 0;
+  u64 max_vertices  = 0;
   for (u32 i = 0; i < obj_model->face_count; ++i) {
-    total_vertices += obj_model->faces[i].count;
+    if (obj_model->faces[i].count >= 3) {
+      total_indices += (obj_model->faces[i].count - 2) * 3;
+      max_vertices += obj_model->faces[i].count;
+    }
   }
 
-  HashMap *vert_hm = hash_map_init(scratch_arena.arena, total_vertices);
+  HashMap *vert_hm = hash_map_init(scratch_arena.arena, max_vertices);
 
-  indices.count   = total_vertices;
-  indices.indices = arena_push_array(arena, u32, total_vertices);
+  indices.count   = total_indices;
+  indices.indices = arena_push_array(arena, u32, total_indices);
 
-  vertices.count = total_vertices;
-  vertices.verts = arena_push_array(arena, Vertex, total_vertices);
+  vertices.count        = max_vertices;
+  vertices.verts        = arena_push_array(arena, Vertex, max_vertices);
   u64 current_arena_pos = arena_pos(arena);
 
-  u32 face_offset   = 0;
-  u32 vertex_offset = 0;
+  u32 index_cursor  = 0;
+  u32 vertex_cursor = 0;
+
   for (u32 i = 0; i < obj_model->face_count; ++i) {
     OBJFace face = obj_model->faces[i];
+    if (face.count < 3)
+      continue;
 
-    for (u32 j = 0; j < face.count; ++j) {
-      u64 vertex_index              = face.verts[j].vertex_index;
-      u64 normal_index              = face.verts[j].normal_index;
-      u64 texture_index             = face.verts[j].texture_index;
-      vertices.verts[vertex_offset] = (Vertex){
-          .pos =
-              {
-                  obj_model->vertices[vertex_index][0],
-                  obj_model->vertices[vertex_index][1],
-                  obj_model->vertices[vertex_index][2],
-              },
-          .normal =
-              {
-                  obj_model->normals[normal_index][0],
-                  obj_model->normals[normal_index][1],
-                  obj_model->normals[normal_index][2],
-              },
-          .tex_coord =
-              {
-                  obj_model->texture_coords[texture_index][0],
-                  obj_model->texture_coords[texture_index][1],
-              },
-          .color = {1.0f, 1.0f, 1.0f}};
+    for (u32 j = 2; j < face.count; ++j) {
 
+      u32 face_indices[3] = {0, j - 1, j};
 
-      HashMapGetResult vert_search_res = hash_map_get_vert(vert_hm, &vertices.verts[vertex_offset]);
+      for (u32 k = 0; k < 3; ++k) {
+        u32 f_idx = face_indices[k];
 
-      if (!vert_search_res.found) {
-        indices.indices[face_offset + j] = vertex_offset;
-        hash_map_set_vert(vert_hm, &vertices.verts[vertex_offset], (vertex_offset));
-        ++vertex_offset;
-      } else {
-        indices.indices[face_offset + j] = vert_search_res.res.ival;
+        u64 vertex_index  = face.verts[f_idx].vertex_index;
+        u64 normal_index  = face.verts[f_idx].normal_index;
+        u64 texture_index = face.verts[f_idx].texture_index;
+
+        Vertex candidate = {.pos =
+                                {
+                                    obj_model->vertices[vertex_index][0],
+                                    obj_model->vertices[vertex_index][1],
+                                    obj_model->vertices[vertex_index][2],
+                                },
+                            .normal =
+                                {
+                                    obj_model->normals[normal_index][0],
+                                    obj_model->normals[normal_index][1],
+                                    obj_model->normals[normal_index][2],
+                                },
+                            .tex_coord =
+                                {
+                                    obj_model->texture_coords[texture_index][0],
+                                    obj_model->texture_coords[texture_index][1],
+                                },
+                            .color = {1.0f, 1.0f, 1.0f}};
+
+        vertices.verts[vertex_cursor] = candidate;
+
+        HashMapGetResult vert_search_res =
+            hash_map_get_vert(vert_hm, &vertices.verts[vertex_cursor]);
+
+        if (!vert_search_res.found) {
+          indices.indices[index_cursor] = vertex_cursor;
+          hash_map_set_vert(vert_hm, &vertices.verts[vertex_cursor],
+                            vertex_cursor);
+          ++vertex_cursor;
+        } else {
+          indices.indices[index_cursor] = vert_search_res.res.ival;
+        }
+
+        ++index_cursor;
       }
     }
-
-    face_offset += face.count;
   }
 
-  arena_pop_to(arena, current_arena_pos + vertex_offset * sizeof(Vertex));
-  vertices.count = vertex_offset;
+  arena_pop_to(arena, current_arena_pos + vertex_cursor * sizeof(Vertex));
+  vertices.count = vertex_cursor;
+
   arena_release_scratch(&scratch_arena);
 }
