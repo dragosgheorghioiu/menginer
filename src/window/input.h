@@ -82,11 +82,14 @@ internal void input_event_queue_init(Arena *arena, InputEvents *input_events);
 internal void poll_events(void);
 internal void process_input(f64 dt);
 
-#define TAPPED(i, key)                                                         \
+#define TAPPED_KEY(i, key)                                                         \
   ((i) == (key) && (newInput[i].is_down) && !(oldInput[i].is_down))
-#define HOLD(i, key)                                                           \
+#define HOLD_KEY(i, key)                                                           \
   ((i) == (key) && (newInput[i].is_down) && (oldInput[i].is_down))
-#define PRESSED(i, key)                                                        \
+#define PRESSED_KEY(i, key)                                                        \
   ((i) == (key) && (newInput[i].is_down) && (oldInput[i].is_down))
+
+// #define PRESSED_MOUSE_BUTTON(i, key)                                                        \
+//   ((i) == (key) && (newMouse.is_down) && (oldInput[i].is_down))
 
 #endif // INPUT_MENG_

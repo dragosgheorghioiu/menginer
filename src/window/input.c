@@ -15,7 +15,7 @@ inline internal void handle_mouse_event(InputEvent ie) {
     newMouse->x_pos = ie.me.pos_x;
     newMouse->y_pos = ie.me.pos_y;
 
-    if (newMouse->left_click_down && oldMouse->left_click_down) {
+    if (newMouse->right_click_down && oldMouse->right_click_down) {
       f32 delta_x           = (f32)(newMouse->x_pos - oldMouse->x_pos);
       f32 delta_y           = (f32)(newMouse->y_pos - oldMouse->y_pos);
       const f32 sensitivity = 0.002f;
@@ -69,27 +69,33 @@ internal void process_input(f64 dt) {
     if (i == MENG_KEY_ESCAPE && newInput[i].is_down) {
       close_window();
     }
-    if (PRESSED(i, MENG_KEY_1)) {
+    if (PRESSED_KEY(i, MENG_KEY_1)) {
       entity.rotation[0] += 90.0f * dt;
     }
-    if (PRESSED(i, MENG_KEY_2)) {
+    if (PRESSED_KEY(i, MENG_KEY_2)) {
       entity.rotation[1] += 90.0f * dt;
     }
-    if (PRESSED(i, MENG_KEY_3)) {
+    if (PRESSED_KEY(i, MENG_KEY_3)) {
       entity.rotation[2] += 90.0f * dt;
     }
-    if (PRESSED(i, MENG_KEY_LEFT)) {
+    if (PRESSED_KEY(i, MENG_KEY_LEFT)) {
       entity.position[0] -= 1.0f * dt;
     }
-    if (PRESSED(i, MENG_KEY_RIGHT)) {
+    if (PRESSED_KEY(i, MENG_KEY_RIGHT)) {
       entity.position[0] += 1.0f * dt;
     }
-    if (PRESSED(i, MENG_KEY_UP)) {
+    if (PRESSED_KEY(i, MENG_KEY_UP)) {
       entity.position[2] -= 1.0f * dt;
     }
-    if (PRESSED(i, MENG_KEY_DOWN)) {
+    if (PRESSED_KEY(i, MENG_KEY_DOWN)) {
       entity.position[2] += 1.0f * dt;
     }
+  }
+
+  if (newMouse->right_click_down == 1) {
+    hide_cursor();
+  } else {
+    show_cursor();
   }
 
   // swap buffers

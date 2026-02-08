@@ -73,6 +73,7 @@ if not exist "%GLFW_LIB%" (
     call :BuildGLFW
 )
 
+set SHADERC_DIR=src\third_party\shaderc
 if not exist "%SHADERC_DIR%\build\CMakeCache.txt" (
     call :BuildShaderC
 )

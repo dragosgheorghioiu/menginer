@@ -116,3 +116,26 @@ internal void mouse_button_callback(GLFWwindow *window, int button, int action,
 }
 
 internal void poll_events(void) { glfwPollEvents(); }
+
+internal void toggle_hidden_cursor(void) {
+  if (hiddenCursor) {
+    glfwSetInputMode(mainWindow.window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+    hiddenCursor = 1;
+  } else {
+    glfwSetInputMode(mainWindow.window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    hiddenCursor = 0;
+  }
+}
+
+internal void hide_cursor(void) {
+  if (!hiddenCursor) {
+    glfwSetInputMode(mainWindow.window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    hiddenCursor = 1;
+  }
+}
+internal void show_cursor(void) {
+  if (hiddenCursor) {
+    glfwSetInputMode(mainWindow.window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    hiddenCursor = 0;
+  }
+}
