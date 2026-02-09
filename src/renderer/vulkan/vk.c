@@ -126,7 +126,6 @@ void setup_renderer(void) {
   create_swapchain();
   create_render_pass();
 
-  // 1. Create Layouts FIRST (needed for pipeline)
   create_layout_binding();
 
   create_graphics_pipeline();
@@ -135,7 +134,6 @@ void setup_renderer(void) {
   create_swapchain_image_views();
   create_texture_image_sampler();
 
-  // 2. Create the Pool BEFORE allocating any sets
   create_descriptor_pools();
 
   textureImages = (TextureImages){
@@ -681,7 +679,7 @@ inline internal void create_graphics_pipeline(void) {
   VkPushConstantRange push_constant_range = {.stageFlags =
                                                  VK_SHADER_STAGE_VERTEX_BIT,
                                              .offset = 0,
-                                             .size   = sizeof(mat4)};
+                                             .size   = 2 * sizeof(mat4)};
 
   // pipeline layouts
   VkDescriptorSetLayout setLayouts[] = {uboLayout, materialLayout};
@@ -906,7 +904,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
 
   for (u32 i = 0; i < 1; ++i) {
     vkCmdPushConstants(command_buffer, pipelineLayout,
-                       VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(mat4),
+                       VK_SHADER_STAGE_VERTEX_BIT, 0, 2 * sizeof(mat4),
                        &entities[i].model);
 
     VkDescriptorSet current_material_set =
@@ -1287,7 +1285,7 @@ inline internal void create_layout_binding(void) {
       .binding         = 0,
       .descriptorCount = 1,
       .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-      .stageFlags      = VK_SHADER_STAGE_VERTEX_BIT};
+      .stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT};
 
   VkDescriptorSetLayoutCreateInfo ubo_info = {
       .sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
@@ -1334,6 +1332,16 @@ inline internal void create_uniform_buffers(void) {
 
 inline internal void update_uniform_buffer(u32 currentFrame) {
   glm_mat4_copy(globalCamera.view_matrix, ubo.view);
+  glm_mat4_copy(globalCamera.projection_matrix, ubo.proj);
+
+  glm_vec3_copy(globalCamera.position, ubo.cameraPos);
+
+  vec3 lightPos   = {0.0f, -0.4f, 1.5f};
+  vec3 lightColor = {1.0f, 1.0f, 1.0f};
+
+  glm_vec3_copy(lightPos, ubo.lightPos);
+  glm_vec3_copy(lightColor, ubo.lightColor);
+
   memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
 }
 

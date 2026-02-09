@@ -4,6 +4,7 @@
 typedef struct Entity Entity;
 struct Entity {
   mat4 model;
+  mat4 normal;
   vec3 position;
   vec3 rotation;
   vec3 scale;

@@ -11,7 +11,7 @@ struct Vertex {
   vec3 normal;
   vec3 color;
   vec2 tex_coord;
-  
+
   f32 padding;
 };
 
@@ -25,12 +25,21 @@ typedef struct UniformBufferObject UniformBufferObject;
 struct UniformBufferObject {
   mat4 view;
   mat4 proj;
+
+  vec3 cameraPos;
+  f32 padding;
+
+  vec3 lightPos;
+  f32 pad1;
+
+  vec3 lightColor;
+  f32 pad2;
 };
 
 typedef struct GPUMaterial {
-    vec4 ambient;   // .xyz = Ka, .w = padding or dissolve (d)
-    vec4 diffuse;   // .xyz = Kd, .w = padding
-    vec4 specular;  // .xyz = Ks, .w = shininess (Ns)
+  vec4 ambient;  // .xyz = Ka, .w = padding or dissolve (d)
+  vec4 diffuse;  // .xyz = Kd, .w = padding
+  vec4 specular; // .xyz = Ks, .w = shininess (Ns)
 } GPUMaterial;
 
 internal VkVertexInputBindingDescription get_binding_description(void);
