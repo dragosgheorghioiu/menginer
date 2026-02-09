@@ -78,16 +78,16 @@ internal void process_input(f64 dt) {
       close_window();
     }
     if (PRESSED_KEY(i, MENG_KEY_LEFT)) {
-      entity_translate(&entity, (vec3){-1.0f * dt, 0.0f, 0.0f});
+      entity_translate(&entities[0], (vec3){-1.0f * dt, 0.0f, 0.0f});
     }
     if (PRESSED_KEY(i, MENG_KEY_RIGHT)) {
-      entity_translate(&entity, (vec3){1.0f * dt, 0.0f, 0.0f});
+      entity_translate(&entities[0], (vec3){1.0f * dt, 0.0f, 0.0f});
     }
     if (PRESSED_KEY(i, MENG_KEY_UP)) {
-      entity_translate(&entity, (vec3){0.0f, 1.0f * dt, 0.0f});
+      entity_translate(&entities[0], (vec3){0.0f, 1.0f * dt, 0.0f});
     }
     if (PRESSED_KEY(i, MENG_KEY_DOWN)) {
-      entity_translate(&entity, (vec3){0.0f, -1.0f * dt, 0.0f});
+      entity_translate(&entities[0], (vec3){0.0f, -1.0f * dt, 0.0f});
     }
 
     if (camera_mode && PRESSED_KEY(i, MENG_KEY_D)) {

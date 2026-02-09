@@ -18,7 +18,7 @@ internal void draw_frame(void);
 
 global_variable b32 windowResizeEvent;
 
-internal void create_mesh(Arena *arena, AssetStore *asset_store, String key);
+internal void load_mesh(AssetStore *asset_store, String key, Entity *entity);
 
 
 

@@ -11,6 +11,8 @@ struct Vertex {
   vec3 normal;
   vec3 color;
   vec2 tex_coord;
+  
+  f32 padding;
 };
 
 typedef struct AttributeDescriptions AttributeDescriptions;

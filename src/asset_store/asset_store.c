@@ -1,7 +1,7 @@
 #include "asset_store.h"
 
 internal void asset_store_init(Arena *arena, AssetStore *asset_store) {
-  asset_store->textures = *hash_map_init(arena, 256);
+  asset_store->textures  = *hash_map_init(arena, 256);
   asset_store->meshes    = *hash_map_init(arena, 256);
   asset_store->sounds    = *hash_map_init(arena, 256);
   asset_store->allocator = arena;
@@ -18,6 +18,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
 
   FILE *file = fopen((char *)file_path, "rb");
   if (!file) {
+    printf("Error: Could not open OBJ file: %s\n", file_path);
     os_abort(1);
   }
 
@@ -306,9 +307,10 @@ inline internal void load_material(AssetStore *asset_store, String key,
 
       file_path_split.strs[file_path_split.count - 1] = words.strs[1];
 
-      String texture_file_path = str_array_join(scratch_arena.arena,
-                                            &file_path_split, STR_LIT("/"));
-      load_texture_file(asset_store, key, str_to_cstr(scratch_arena.arena, texture_file_path));
+      String texture_file_path =
+          str_array_join(scratch_arena.arena, &file_path_split, STR_LIT("/"));
+      load_texture_file(asset_store, key,
+                        str_to_cstr(scratch_arena.arena, texture_file_path));
     }
 
     arena_release_scratch(&scratch_arena);

@@ -14,7 +14,9 @@
 #include <string.h>
 
 void setup_renderer(void) {
-  meng_vk_arena = arena_alloc();
+  meng_vk_arena      = arena_alloc();
+  vertices.allocator = arena_alloc();
+  indices.allocator  = arena_alloc();
 
   if (volkInitialize() != VK_SUCCESS) {
     printf("could not init initialize volk");
@@ -130,6 +132,7 @@ void setup_renderer(void) {
   create_swapchain_image_views();
   create_texture_image_sampler();
 
+  // get the number after loading the config file
   textureImages = (Images){
       .count  = 2,
       .images = arena_push_array(meng_vk_arena, VkImage, 2),
@@ -146,20 +149,25 @@ void setup_renderer(void) {
   };
 
   // TODO: load models at start for now: should be per scene
-  // load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
-  //               "src/asset_store/assets/models/viking_room.obj");
-  // create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("viking_room"));
+  entity_init(&entities[1], (vec3){0.0f, -0.4f, 3.5f},
+              (vec3){-90.0f, 0.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
 
-  // load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
-  //                   "src/asset_store/assets/models/viking_room.png");
-  // create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
+  load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
+                "src/asset_store/assets/models/viking_room.obj");
+  load_mesh(&globalAssetStore, STR_LIT("viking_room"), &entities[1]);
+
+  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
+                    "src/asset_store/assets/models/viking_room.png");
+  create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"), 1);
+
+  entity_init(&entities[0], (vec3){0.0f, -0.4f, 1.5f},
+              (vec3){0.0f, 180.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
 
   load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
                 "src/asset_store/assets/models/kowalski.obj");
-  create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("kowalski"));
+  load_mesh(&globalAssetStore, STR_LIT("kowalski"), &entities[0]);
 
   create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"), 0);
-  // create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"), 1);
 
   create_depth_resources();
   create_framebuffers();
@@ -171,15 +179,12 @@ void setup_renderer(void) {
 
   create_frame_descriptor_sets();
   create_texture_descriptor_set(0);
-  // create_texture_descriptor_set(1);
+  create_texture_descriptor_set(1);
 
   // TODO: do resize when changing swapchain
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
 
   camera_init(&globalCamera, PERSPECTIVE, aspect);
-
-  entity_init(&entity, (vec3){0.0f, -0.4f, 1.5f}, (vec3){0.0f, 180.0f, 0.0f},
-              (vec3){1.0f, 1.0f, 1.0f});
 
   glm_mat4_copy(globalCamera.projection_matrix, ubo.proj);
   glm_mat4_copy(globalCamera.view_matrix, ubo.view);
@@ -665,8 +670,7 @@ inline internal void create_graphics_pipeline(void) {
       .setLayoutCount         = 2,
       .pSetLayouts            = setLayouts,
       .pushConstantRangeCount = 1,
-      .pPushConstantRanges    = &push_constant_range
-  };
+      .pPushConstantRanges    = &push_constant_range};
 
   if (vkCreatePipelineLayout(device, &pipelineLayoutInfo, NULL,
                              &pipelineLayout) != VK_SUCCESS) {
@@ -879,16 +883,19 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                           pipelineLayout, 0, 1,
                           &frameDescriptorSets[currentFrame], 0, NULL);
 
+  for (u32 i = 0; i < 2; ++i) {
+    vkCmdPushConstants(command_buffer, pipelineLayout,
+                       VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(mat4),
+                       &entities[i].model);
 
-  vkCmdPushConstants(command_buffer, pipelineLayout, 
-                           VK_SHADER_STAGE_VERTEX_BIT, 
-                           0, sizeof(mat4), &entity.model);
+    vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                            pipelineLayout, 1, 1, &textureDescriptorSets[i], 0,
+                            NULL);
 
-  vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                          pipelineLayout, 1, 1, &textureDescriptorSets[0], 0,
-                          NULL);
-
-  vkCmdDrawIndexed(command_buffer, indices.count, 1, 0, 0, 0);
+    vkCmdDrawIndexed(command_buffer, entities[i].index_buffer_size, 1,
+                     entities[i].index_buffer_offset,
+                     entities[i].vertex_buffer_offset, 0);
+  }
 
   vkCmdEndRenderPass(command_buffer);
   if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS) {
@@ -1584,7 +1591,7 @@ inline internal void create_depth_resources(void) {
   vkFreeCommandBuffers(device, commandPool, 1, &cb);
 }
 
-internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
+internal void load_mesh(AssetStore *asset_store, String key, Entity *entity) {
   ArenaTemp scratch_arena  = arena_get_scratch(NULL, 0);
   HashMapGetResult hmg_res = hash_map_get_str(&asset_store->meshes, key);
   assert(hmg_res.found);
@@ -1602,12 +1609,12 @@ internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
 
   HashMap *vert_hm = hash_map_init(scratch_arena.arena, max_vertices);
 
-  indices.count   = total_indices;
-  indices.indices = arena_push_array(arena, u32, total_indices);
+  u64 vertex_start_pos = arena_pos(vertices.allocator);
+  u64 index_start_pos  = arena_pos(indices.allocator);
 
-  vertices.count        = max_vertices;
-  vertices.verts        = arena_push_array(arena, Vertex, max_vertices);
-  u64 current_arena_pos = arena_pos(arena);
+  u32 *model_indices = arena_push_array(indices.allocator, u32, total_indices);
+  Vertex *model_vertices =
+      arena_push_array(vertices.allocator, Vertex, max_vertices);
 
   u32 index_cursor  = 0;
   u32 vertex_cursor = 0;
@@ -1646,18 +1653,18 @@ internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
                                 },
                             .color = {1.0f, 1.0f, 1.0f}};
 
-        vertices.verts[vertex_cursor] = candidate;
+        model_vertices[vertex_cursor] = candidate;
 
         HashMapGetResult vert_search_res =
-            hash_map_get_vert(vert_hm, &vertices.verts[vertex_cursor]);
+            hash_map_get_vert(vert_hm, &model_vertices[vertex_cursor]);
 
         if (!vert_search_res.found) {
-          indices.indices[index_cursor] = vertex_cursor;
-          hash_map_set_vert(vert_hm, &vertices.verts[vertex_cursor],
+          model_indices[index_cursor] = vertex_cursor;
+          hash_map_set_vert(vert_hm, &model_vertices[vertex_cursor],
                             vertex_cursor);
           ++vertex_cursor;
         } else {
-          indices.indices[index_cursor] = vert_search_res.res.ival;
+          model_indices[index_cursor] = vert_search_res.res.ival;
         }
 
         ++index_cursor;
@@ -1665,8 +1672,22 @@ internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
     }
   }
 
-  arena_pop_to(arena, current_arena_pos + vertex_cursor * sizeof(Vertex));
-  vertices.count = vertex_cursor;
+  arena_pop_to(vertices.allocator,
+               vertex_start_pos + (vertex_cursor * sizeof(Vertex)));
+  arena_pop_to(indices.allocator,
+               index_start_pos + (index_cursor * sizeof(u32)));
+
+  if (indices.count == 0) {
+    indices.indices = model_indices;
+    vertices.verts  = model_vertices;
+  }
+
+  entity->index_buffer_offset  = indices.count;
+  entity->vertex_buffer_offset = vertices.count;
+  entity->index_buffer_size    = index_cursor;
+
+  indices.count += index_cursor;
+  vertices.count += vertex_cursor;
 
   arena_release_scratch(&scratch_arena);
 }

@@ -12,7 +12,7 @@
 
 // TODO: these should stay in their own file
 #include "../../entity/entity.h"
-global_variable Entity entity;
+global_variable Entity entities[2];
 
 // validation layers
 #ifdef _MENG_DEBUG_MODE
@@ -73,6 +73,8 @@ typedef struct Vertices Vertices;
 struct Vertices {
   Vertex *verts;
   u64 count;
+
+  Arena *allocator;
 };
 global_variable Vertices vertices;
 
@@ -80,12 +82,15 @@ typedef struct Indices Indices;
 struct Indices {
   u32 *indices;
   u64 count;
+
+  Arena *allocator;
 };
 global_variable Indices indices;
 
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
 global_variable Arena *meng_vk_arena;
+
 
 global_variable VkInstance instance;
 global_variable VkDebugUtilsMessengerEXT debugMessenger;
