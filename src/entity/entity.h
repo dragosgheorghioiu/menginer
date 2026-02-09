@@ -8,6 +8,7 @@ struct Entity {
   vec3 rotation;
   vec3 scale;
 
+  u64 texture_index;
   u64 index_buffer_offset;
   u64 vertex_buffer_offset;
   u64 index_buffer_size;

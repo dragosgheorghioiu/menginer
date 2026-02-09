@@ -7,7 +7,6 @@
 #include "../../third_party/shaderc/libshaderc/include/shaderc/shaderc.h"
 #include "vulkan/vulkan_core.h"
 
-
 #include "../../renderer/vertex/vertex.h"
 
 // TODO: these should stay in their own file
@@ -43,6 +42,13 @@ typedef struct Images Images;
 struct Images {
   VkImage *images;
   u64 count;
+};
+
+typedef struct TextureImages TextureImages;
+struct TextureImages {
+  VkImage *images;
+  u64 count;
+  u32 current_index;
 };
 
 typedef struct ImageViews ImageViews;
@@ -91,7 +97,6 @@ global_variable Indices indices;
 #define MAX_DEVICE_EXTENSION_COUNT 2
 global_variable Arena *meng_vk_arena;
 
-
 global_variable VkInstance instance;
 global_variable VkDebugUtilsMessengerEXT debugMessenger;
 global_variable VkPhysicalDevice physicalDevice;
@@ -136,10 +141,9 @@ global_variable Semaphores renderFinishedSemaphores;
 global_variable VkFence inFlightFences[MAX_FRAMES_IN_FLIGHT];
 
 // texture
-global_variable Images textureImages;
+global_variable TextureImages textureImages;
 global_variable ImageViews textureImageViews;
 global_variable DeviceMemories textureImageMemories;
-
 
 // depth buffer
 global_variable VkImage depthImage;
@@ -205,14 +209,12 @@ inline internal void create_image(u32 width, u32 height, VkFormat format,
 
 inline internal VkFormat find_supported_format(void);
 
-
 internal VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
     VkDebugUtilsMessageTypeFlagsEXT messageType,
     const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData, void *pUserData);
 
-
-void create_texture_from_asset(AssetStore *asset_store, String key, u32 texture_index);
+u32 create_texture_from_asset(AssetStore *asset_store, String key);
 
 // TODO: should check if should call vkDestroy
 // explicitly or should let the os handle the cleanup

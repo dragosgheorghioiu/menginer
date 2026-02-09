@@ -133,9 +133,10 @@ void setup_renderer(void) {
   create_texture_image_sampler();
 
   // get the number after loading the config file
-  textureImages = (Images){
-      .count  = 2,
-      .images = arena_push_array(meng_vk_arena, VkImage, 2),
+  textureImages = (TextureImages){
+      .current_index = 0,
+      .count         = 2,
+      .images        = arena_push_array(meng_vk_arena, VkImage, 2),
   };
 
   textureImageViews = (ImageViews){
@@ -148,26 +149,26 @@ void setup_renderer(void) {
       .deviceMemories = arena_push_array(meng_vk_arena, VkDeviceMemory, 2),
   };
 
-  // TODO: load models at start for now: should be per scene
-  entity_init(&entities[1], (vec3){0.0f, -0.4f, 3.5f},
-              (vec3){-90.0f, 0.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
-
-  load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
-                "src/asset_store/assets/models/viking_room.obj");
-  load_mesh(&globalAssetStore, STR_LIT("viking_room"), &entities[1]);
-
-  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
-                    "src/asset_store/assets/models/viking_room.png");
-  create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"), 1);
-
+  // entity 0
   entity_init(&entities[0], (vec3){0.0f, -0.4f, 1.5f},
               (vec3){0.0f, 180.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
-
   load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
                 "src/asset_store/assets/models/kowalski.obj");
   load_mesh(&globalAssetStore, STR_LIT("kowalski"), &entities[0]);
+  entities[0].texture_index =
+      create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"));
 
-  create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"), 0);
+  // entity 1
+  entity_init(&entities[1], (vec3){0.0f, -0.4f, 3.5f},
+              (vec3){-90.0f, 0.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
+  load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
+                "src/asset_store/assets/models/viking_room.obj");
+  load_mesh(&globalAssetStore, STR_LIT("viking_room"), &entities[1]);
+  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
+                    "src/asset_store/assets/models/viking_room.png");
+  entities[1].texture_index =
+      create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
+
 
   create_depth_resources();
   create_framebuffers();
@@ -889,7 +890,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                        &entities[i].model);
 
     vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                            pipelineLayout, 1, 1, &textureDescriptorSets[i], 0,
+                            pipelineLayout, 1, 1, &textureDescriptorSets[entities[i].texture_index], 0,
                             NULL);
 
     vkCmdDrawIndexed(command_buffer, entities[i].index_buffer_size, 1,
@@ -1309,9 +1310,7 @@ inline internal void create_frame_descriptor_sets(void) {
   }
 }
 
-void create_texture_from_asset(AssetStore *asset_store, String key,
-                               u32 texture_index) {
-  assert(texture_index < textureImages.count);
+u32 create_texture_from_asset(AssetStore *asset_store, String key) {
   HashMapGetResult hmg_res = hash_map_get_str(&asset_store->textures, key);
   assert(hmg_res.found);
 
@@ -1331,12 +1330,13 @@ void create_texture_from_asset(AssetStore *asset_store, String key,
   memcpy(data, texture->pixels, image_size);
   vkUnmapMemory(device, staging_buffer_memory);
 
-  create_image(texture->width, texture->height, VK_FORMAT_R8G8B8A8_SRGB,
-               VK_IMAGE_TILING_OPTIMAL,
-               VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
-               &textureImages.images[texture_index],
-               &textureImageMemories.deviceMemories[texture_index]);
+  create_image(
+      texture->width, texture->height, VK_FORMAT_R8G8B8A8_SRGB,
+      VK_IMAGE_TILING_OPTIMAL,
+      VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+      VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+      &textureImages.images[textureImages.current_index],
+      &textureImageMemories.deviceMemories[textureImages.current_index]);
 
   VkCommandBufferAllocateInfo cb_ai = {
       .sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
@@ -1354,15 +1354,17 @@ void create_texture_from_asset(AssetStore *asset_store, String key,
   vkBeginCommandBuffer(cb, &cb_bi);
   // ===========================================================================================
 
-  transition_image_layout(&cb, textureImages.images[texture_index],
+  transition_image_layout(&cb,
+                          textureImages.images[textureImages.current_index],
                           VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_LAYOUT_UNDEFINED,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-  copy_buffer_image(&cb, staging_buffer, textureImages.images[texture_index],
+  copy_buffer_image(&cb, staging_buffer,
+                    textureImages.images[textureImages.current_index],
                     texture->width, texture->height);
-  transition_image_layout(&cb, textureImages.images[texture_index],
-                          VK_FORMAT_R8G8B8A8_SRGB,
-                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+  transition_image_layout(
+      &cb, textureImages.images[textureImages.current_index],
+      VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
   // ===========================================================================================
   vkEndCommandBuffer(cb);
@@ -1379,9 +1381,12 @@ void create_texture_from_asset(AssetStore *asset_store, String key,
   vkDestroyBuffer(device, staging_buffer, NULL);
   vkFreeMemory(device, staging_buffer_memory, NULL);
 
-  textureImageViews.views[texture_index] =
-      create_image_view(&textureImages.images[texture_index],
+  textureImageViews.views[textureImages.current_index] =
+      create_image_view(&textureImages.images[textureImages.current_index],
                         VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_ASPECT_COLOR_BIT);
+
+  ++textureImages.current_index;
+  return textureImages.current_index - 1;
 }
 
 inline internal void create_image(u32 width, u32 height, VkFormat format,
