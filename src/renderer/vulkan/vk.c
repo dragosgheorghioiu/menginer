@@ -161,7 +161,6 @@ void setup_renderer(void) {
   create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"), 0);
   create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"), 1);
 
-
   create_depth_resources();
   create_framebuffers();
   create_vertex_buffer();
@@ -653,13 +652,21 @@ inline internal void create_graphics_pipeline(void) {
       .attachmentCount = 1,
       .pAttachments    = &cbas};
 
+  VkPushConstantRange push_constant_range = {.stageFlags =
+                                                 VK_SHADER_STAGE_VERTEX_BIT,
+                                             .offset = 0,
+                                             .size   = sizeof(mat4)};
+
   // pipeline layouts
   VkDescriptorSetLayout setLayouts[] = {uboLayout, textureLayout};
 
   VkPipelineLayoutCreateInfo pipelineLayoutInfo = {
-      .sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-      .setLayoutCount = 2,
-      .pSetLayouts    = setLayouts};
+      .sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+      .setLayoutCount         = 2,
+      .pSetLayouts            = setLayouts,
+      .pushConstantRangeCount = 1,
+      .pPushConstantRanges    = &push_constant_range
+  };
 
   if (vkCreatePipelineLayout(device, &pipelineLayoutInfo, NULL,
                              &pipelineLayout) != VK_SUCCESS) {
@@ -871,6 +878,11 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
   vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                           pipelineLayout, 0, 1,
                           &frameDescriptorSets[currentFrame], 0, NULL);
+
+
+  vkCmdPushConstants(command_buffer, pipelineLayout, 
+                           VK_SHADER_STAGE_VERTEX_BIT, 
+                           0, sizeof(mat4), &entity.model);
 
   vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
                           pipelineLayout, 1, 1, &textureDescriptorSets[0], 0,
@@ -1196,17 +1208,7 @@ inline internal void create_uniform_buffers(void) {
 }
 
 inline internal void update_uniform_buffer(u32 currentFrame) {
-  glm_mat4_identity(ubo.model);
-  glm_translate(ubo.model, entity.position);
-
-  glm_rotate(ubo.model, glm_rad(entity.rotation[1]), (vec3){0.0f, 1.0f, 0.0f});
-  glm_rotate(ubo.model, glm_rad(entity.rotation[0]), (vec3){1.0f, 0.0f, 0.0f});
-  glm_rotate(ubo.model, glm_rad(entity.rotation[2]), (vec3){0.0f, 0.0f, 1.0f});
-
-  glm_scale(ubo.model, entity.scale);
-
   glm_mat4_copy(globalCamera.view_matrix, ubo.view);
-
   memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
 }
 

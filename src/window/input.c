@@ -77,26 +77,17 @@ internal void process_input(f64 dt) {
     if (i == MENG_KEY_ESCAPE && newInput[i].is_down) {
       close_window();
     }
-    if (PRESSED_KEY(i, MENG_KEY_1)) {
-      entity.rotation[0] += 90.0f * dt;
-    }
-    if (PRESSED_KEY(i, MENG_KEY_2)) {
-      entity.rotation[1] += 90.0f * dt;
-    }
-    if (PRESSED_KEY(i, MENG_KEY_3)) {
-      entity.rotation[2] += 90.0f * dt;
-    }
     if (PRESSED_KEY(i, MENG_KEY_LEFT)) {
-      entity.position[0] -= 1.0f * dt;
+      entity_translate(&entity, (vec3){-1.0f * dt, 0.0f, 0.0f});
     }
     if (PRESSED_KEY(i, MENG_KEY_RIGHT)) {
-      entity.position[0] += 1.0f * dt;
+      entity_translate(&entity, (vec3){1.0f * dt, 0.0f, 0.0f});
     }
     if (PRESSED_KEY(i, MENG_KEY_UP)) {
-      entity.position[2] -= 1.0f * dt;
+      entity_translate(&entity, (vec3){0.0f, 1.0f * dt, 0.0f});
     }
     if (PRESSED_KEY(i, MENG_KEY_DOWN)) {
-      entity.position[2] += 1.0f * dt;
+      entity_translate(&entity, (vec3){0.0f, -1.0f * dt, 0.0f});
     }
 
     if (camera_mode && PRESSED_KEY(i, MENG_KEY_D)) {

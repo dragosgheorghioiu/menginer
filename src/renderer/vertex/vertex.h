@@ -21,7 +21,6 @@ struct AttributeDescriptions {
 
 typedef struct UniformBufferObject UniformBufferObject;
 struct UniformBufferObject {
-  mat4 model;
   mat4 view;
   mat4 proj;
 };
