@@ -1567,7 +1567,6 @@ internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
       continue;
 
     for (u32 j = 2; j < face.count; ++j) {
-
       u32 face_indices[3] = {0, j - 1, j};
 
       for (u32 k = 0; k < 3; ++k) {
