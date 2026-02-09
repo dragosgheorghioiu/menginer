@@ -7,6 +7,10 @@ struct Entity {
   vec3 position;
   vec3 rotation;
   vec3 scale;
+
+  VkBuffer vertex_buffer;
+  VkBuffer index_buffer;
+  u64 index_count;
 };
 
 inline internal void _entity_update_matrix(Entity *entity);

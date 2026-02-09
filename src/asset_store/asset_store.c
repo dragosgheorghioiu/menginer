@@ -1,8 +1,8 @@
 #include "asset_store.h"
 
 internal void asset_store_init(Arena *arena, AssetStore *asset_store) {
-  asset_store->materials = *hash_map_init(arena, 256);
-  asset_store->models    = *hash_map_init(arena, 256);
+  asset_store->textures = *hash_map_init(arena, 256);
+  asset_store->meshes    = *hash_map_init(arena, 256);
   asset_store->sounds    = *hash_map_init(arena, 256);
   asset_store->allocator = arena;
 }
@@ -210,7 +210,7 @@ internal void load_obj_file(AssetStore *asset_store, String key,
                   material_name);
   }
 
-  hash_map_set_str(&asset_store->models, key, parsed_obj);
+  hash_map_set_str(&asset_store->meshes, key, parsed_obj);
   arena_release_scratch(&load_obj_scratch_arena);
 }
 
@@ -235,7 +235,7 @@ internal void load_texture_file(AssetStore *asset_store, String key,
   texture->channels = channels;
   texture->pixels   = pixels;
 
-  hash_map_set_str(&asset_store->materials, key, texture);
+  hash_map_set_str(&asset_store->textures, key, texture);
 }
 
 inline internal void load_material(AssetStore *asset_store, String key,

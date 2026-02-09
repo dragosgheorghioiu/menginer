@@ -150,8 +150,8 @@ void setup_renderer(void) {
   //               "src/asset_store/assets/models/viking_room.obj");
   // create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("viking_room"));
 
-  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
-                    "src/asset_store/assets/models/viking_room.png");
+  // load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
+  //                   "src/asset_store/assets/models/viking_room.png");
   // create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
 
   load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
@@ -159,7 +159,7 @@ void setup_renderer(void) {
   create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("kowalski"));
 
   create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"), 0);
-  create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"), 1);
+  // create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"), 1);
 
   create_depth_resources();
   create_framebuffers();
@@ -171,7 +171,7 @@ void setup_renderer(void) {
 
   create_frame_descriptor_sets();
   create_texture_descriptor_set(0);
-  create_texture_descriptor_set(1);
+  // create_texture_descriptor_set(1);
 
   // TODO: do resize when changing swapchain
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
@@ -1305,7 +1305,7 @@ inline internal void create_frame_descriptor_sets(void) {
 void create_texture_from_asset(AssetStore *asset_store, String key,
                                u32 texture_index) {
   assert(texture_index < textureImages.count);
-  HashMapGetResult hmg_res = hash_map_get_str(&asset_store->materials, key);
+  HashMapGetResult hmg_res = hash_map_get_str(&asset_store->textures, key);
   assert(hmg_res.found);
 
   Texture *texture = (Texture *)hmg_res.res.vval;
@@ -1586,7 +1586,7 @@ inline internal void create_depth_resources(void) {
 
 internal void create_mesh(Arena *arena, AssetStore *asset_store, String key) {
   ArenaTemp scratch_arena  = arena_get_scratch(NULL, 0);
-  HashMapGetResult hmg_res = hash_map_get_str(&asset_store->models, key);
+  HashMapGetResult hmg_res = hash_map_get_str(&asset_store->meshes, key);
   assert(hmg_res.found);
 
   OBJModel *obj_model = (OBJModel *)hmg_res.res.vval;

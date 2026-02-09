@@ -4,6 +4,13 @@
 #include "../utils/hash_map.h"
 #include "../utils/platform.h"
 
+typedef struct Mesh Mesh;
+struct Mesh {
+  VkBuffer vertex_buffer;
+  VkBuffer index_buffer;
+  u32 index_count;
+};
+
 typedef struct Texture Texture;
 struct Texture {
   i32 width;
@@ -61,8 +68,8 @@ struct OBJModel {
 
 typedef struct AssetStore AssetStore;
 struct AssetStore {
-  HashMap materials;
-  HashMap models;
+  HashMap textures;
+  HashMap meshes;
   HashMap sounds;
 
   Arena *allocator;
