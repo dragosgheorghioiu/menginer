@@ -93,6 +93,16 @@ struct Indices {
 };
 global_variable Indices indices;
 
+// TODO: make this variable length
+#define MAX_MATERIALS 128
+typedef struct MaterialResource {
+  VkBuffer buffer;
+  VkDeviceMemory memory;
+  VkDescriptorSet descriptor_set;
+} MaterialResource;
+
+MaterialResource material_resources[MAX_MATERIALS];
+
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
 global_variable Arena *meng_vk_arena;
@@ -111,7 +121,7 @@ global_variable VkFormat swapChainImageFormat;
 global_variable VkExtent2D swapChainExtent;
 global_variable VkRenderPass renderPass;
 global_variable VkDescriptorSetLayout uboLayout;
-global_variable VkDescriptorSetLayout textureLayout;
+global_variable VkDescriptorSetLayout materialLayout;
 global_variable VkPipelineLayout pipelineLayout;
 global_variable VkPipeline graphicsPipeline;
 global_variable SwapChainFramebuffers swapChainFramebuffers;
@@ -133,7 +143,6 @@ global_variable void *uniformBuffersMapped[MAX_FRAMES_IN_FLIGHT];
 // descriptors
 global_variable VkDescriptorPool descriptorPool;
 global_variable VkDescriptorSet frameDescriptorSets[MAX_FRAMES_IN_FLIGHT];
-global_variable VkDescriptorSet textureDescriptorSets[2];
 
 // sync objects
 global_variable Semaphores imageAvailableSemaphores;
@@ -180,6 +189,12 @@ inline internal void create_buffer(u64 size, VkBufferUsageFlags usage,
                                    VkMemoryPropertyFlags properties,
                                    VkBuffer *buffer,
                                    VkDeviceMemory *bufferMemory);
+inline internal void
+create_buffer_with_data(u64 size, VkBufferUsageFlags usage,
+                        VkMemoryPropertyFlags properties,
+                        void *data, // Pointer to the data (e.g., &gpu_mat)
+                        VkBuffer *buffer, VkDeviceMemory *bufferMemory);
+
 inline internal void recreate_swapchain(void);
 inline internal void cleanup_swapchain(void);
 inline internal u32 find_memory_type(u32 type_filter,
@@ -196,6 +211,10 @@ inline internal void create_layout_binding(void);
 inline internal void create_descriptor_pools(void);
 inline internal void create_frame_descriptor_sets(void);
 inline internal void create_texture_descriptor_set(u32 texture_index);
+inline internal void create_material_descriptor_set(AssetStore *store,
+                                                    u32 mat_index,
+                                                    Material *asset_mat,
+                                                    String texture_key);
 inline internal void update_uniform_buffer(u32 currentFrame);
 inline internal void create_texture_image(void);
 inline internal VkImageView create_image_view(VkImage *image, VkFormat format,

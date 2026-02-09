@@ -4,13 +4,6 @@
 #include "../utils/hash_map.h"
 #include "../utils/platform.h"
 
-typedef struct Mesh Mesh;
-struct Mesh {
-  VkBuffer vertex_buffer;
-  VkBuffer index_buffer;
-  u32 index_count;
-};
-
 typedef struct Texture Texture;
 struct Texture {
   i32 width;
@@ -33,19 +26,21 @@ struct OBJFace {
   u64 count;
 };
 
-typedef struct MaterialLib MaterialLib;
-struct MaterialLib {
-  String map_Kd;
+typedef struct Material Material;
+struct Material {
+  char name[64];
 
-  vec3 Ka;
-  vec3 Kd;
-  vec3 Ks;
-  vec3 Ns;
-  vec3 Ke;
+  vec3 Ka; 
+  vec3 Kd; 
+  vec3 Ks; 
+  vec3 Ke; 
+
+  f32 Ns; 
   f32 Ni;
   f32 d;
   u8 illum;
 };
+
 
 typedef struct OBJModel OBJModel;
 struct OBJModel {
@@ -55,7 +50,7 @@ struct OBJModel {
   u64 parameter_space_count;
   u64 face_count; // lines with faces
 
-  MaterialLib material;
+  String material_key;
 
   OBJFace *faces;
   vec4 *vertices;
@@ -69,6 +64,7 @@ struct OBJModel {
 typedef struct AssetStore AssetStore;
 struct AssetStore {
   HashMap textures;
+  HashMap materials;
   HashMap meshes;
   HashMap sounds;
 

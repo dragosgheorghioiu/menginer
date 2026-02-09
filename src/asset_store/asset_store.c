@@ -2,6 +2,7 @@
 
 internal void asset_store_init(Arena *arena, AssetStore *asset_store) {
   asset_store->textures  = *hash_map_init(arena, 256);
+  asset_store->materials = *hash_map_init(arena, 256);
   asset_store->meshes    = *hash_map_init(arena, 256);
   asset_store->sounds    = *hash_map_init(arena, 256);
   asset_store->allocator = arena;
@@ -248,6 +249,8 @@ inline internal void load_material(AssetStore *asset_store, String key,
     return;
   }
 
+  Material *material = arena_push_array(asset_store->allocator, Material, 1);
+
   b32 enable_parsing = 0;
   u8 line[256];
   for (; fgets((char *)line, sizeof(line), file);) {
@@ -272,33 +275,33 @@ inline internal void load_material(AssetStore *asset_store, String key,
 
     if (str_eq(words.strs[0], STR_LIT("Kd"))) {
       assert(words.count == 4);
-      obj_model->material.Kd[0] = str_to_f32(words.strs[1]);
-      obj_model->material.Kd[1] = str_to_f32(words.strs[2]);
-      obj_model->material.Kd[2] = str_to_f32(words.strs[3]);
+      material->Kd[0] = str_to_f32(words.strs[1]);
+      material->Kd[1] = str_to_f32(words.strs[2]);
+      material->Kd[2] = str_to_f32(words.strs[3]);
     } else if (str_eq(words.strs[0], STR_LIT("Ka"))) {
       assert(words.count == 4);
-      obj_model->material.Ka[0] = str_to_f32(words.strs[1]);
-      obj_model->material.Ka[1] = str_to_f32(words.strs[2]);
-      obj_model->material.Ka[2] = str_to_f32(words.strs[3]);
+      material->Ka[0] = str_to_f32(words.strs[1]);
+      material->Ka[1] = str_to_f32(words.strs[2]);
+      material->Ka[2] = str_to_f32(words.strs[3]);
     } else if (str_eq(words.strs[0], STR_LIT("Ks"))) {
       assert(words.count == 4);
-      obj_model->material.Ks[0] = str_to_f32(words.strs[1]);
-      obj_model->material.Ks[1] = str_to_f32(words.strs[2]);
-      obj_model->material.Ks[2] = str_to_f32(words.strs[3]);
+      material->Ks[0] = str_to_f32(words.strs[1]);
+      material->Ks[1] = str_to_f32(words.strs[2]);
+      material->Ks[2] = str_to_f32(words.strs[3]);
     } else if (str_eq(words.strs[0], STR_LIT("Ke"))) {
       assert(words.count == 4);
-      obj_model->material.Ke[0] = str_to_f32(words.strs[1]);
-      obj_model->material.Ke[1] = str_to_f32(words.strs[2]);
-      obj_model->material.Ke[2] = str_to_f32(words.strs[3]);
+      material->Ke[0] = str_to_f32(words.strs[1]);
+      material->Ke[1] = str_to_f32(words.strs[2]);
+      material->Ke[2] = str_to_f32(words.strs[3]);
     } else if (str_eq(words.strs[0], STR_LIT("Ni"))) {
       assert(words.count == 2);
-      obj_model->material.Ni = str_to_f32(words.strs[1]);
+      material->Ni = str_to_f32(words.strs[1]);
     } else if (str_eq(words.strs[0], STR_LIT("d"))) {
       assert(words.count == 2);
-      obj_model->material.d = str_to_f32(words.strs[1]);
+      material->d = str_to_f32(words.strs[1]);
     } else if (str_eq(words.strs[0], STR_LIT("illum"))) {
       assert(words.count == 2);
-      obj_model->material.illum = str_to_i32(words.strs[1]);
+      material->illum = str_to_i32(words.strs[1]);
     } else if (str_eq(words.strs[0], STR_LIT("map_Kd"))) {
       assert(words.count == 2);
       String file_path_str        = str_from_cstr(file_path);
@@ -315,4 +318,8 @@ inline internal void load_material(AssetStore *asset_store, String key,
 
     arena_release_scratch(&scratch_arena);
   }
+
+  hash_map_set_str(&asset_store->materials, key, material);
+
+  fclose(file);
 }

@@ -27,6 +27,12 @@ struct UniformBufferObject {
   mat4 proj;
 };
 
+typedef struct GPUMaterial {
+    vec4 ambient;   // .xyz = Ka, .w = padding or dissolve (d)
+    vec4 diffuse;   // .xyz = Kd, .w = padding
+    vec4 specular;  // .xyz = Ks, .w = shininess (Ns)
+} GPUMaterial;
+
 internal VkVertexInputBindingDescription get_binding_description(void);
 internal AttributeDescriptions get_attribute_descriptions(void);
 internal b32 vertex_eq(Vertex *v1, Vertex *v2);
