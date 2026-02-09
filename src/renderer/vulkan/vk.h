@@ -39,15 +39,21 @@ struct SwapChainSupportDetails {
   u32 present_mode_count;
 };
 
-typedef struct SwapChainImages SwapChainImages;
-struct SwapChainImages {
+typedef struct Images Images;
+struct Images {
   VkImage *images;
   u64 count;
 };
 
-typedef struct SwapChainImageViews SwapChainImageViews;
-struct SwapChainImageViews {
+typedef struct ImageViews ImageViews;
+struct ImageViews {
   VkImageView *views;
+  u64 count;
+};
+
+typedef struct DeviceMemories DeviceMemories;
+struct DeviceMemories {
+  VkDeviceMemory *deviceMemories;
   u64 count;
 };
 
@@ -89,15 +95,17 @@ global_variable VkPhysicalDeviceFeatures deviceFeatures;
 global_variable VkQueue graphicsQueue;
 global_variable VkSurfaceKHR surface;
 global_variable VkSwapchainKHR swapChain;
-global_variable SwapChainImages swapChainImages;
+global_variable Images swapChainImages;
+global_variable ImageViews swapChainImageViews;
 global_variable VkFormat swapChainImageFormat;
 global_variable VkExtent2D swapChainExtent;
-global_variable SwapChainImageViews swapChainImageViews;
 global_variable VkRenderPass renderPass;
-global_variable VkDescriptorSetLayout descriptorSetLayout;
+global_variable VkDescriptorSetLayout uboLayout;
+global_variable VkDescriptorSetLayout textureLayout;
 global_variable VkPipelineLayout pipelineLayout;
 global_variable VkPipeline graphicsPipeline;
 global_variable SwapChainFramebuffers swapChainFramebuffers;
+global_variable VkSampler textureSampler;
 
 // command pool
 global_variable VkCommandPool commandPool;
@@ -114,7 +122,8 @@ global_variable void *uniformBuffersMapped[MAX_FRAMES_IN_FLIGHT];
 
 // descriptors
 global_variable VkDescriptorPool descriptorPool;
-global_variable VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT];
+global_variable VkDescriptorSet frameDescriptorSets[MAX_FRAMES_IN_FLIGHT];
+global_variable VkDescriptorSet textureDescriptorSets[2];
 
 // sync objects
 global_variable Semaphores imageAvailableSemaphores;
@@ -122,10 +131,10 @@ global_variable Semaphores renderFinishedSemaphores;
 global_variable VkFence inFlightFences[MAX_FRAMES_IN_FLIGHT];
 
 // texture
-global_variable VkImage textureImage;
-global_variable VkDeviceMemory textureImageMemory;
-global_variable VkImageView textureImageView;
-global_variable VkSampler textureSampler;
+global_variable Images textureImages;
+global_variable ImageViews textureImageViews;
+global_variable DeviceMemories textureImageMemories;
+
 
 // depth buffer
 global_variable VkImage depthImage;
@@ -176,7 +185,8 @@ inline internal void transition_image_layout(VkCommandBuffer *command_buffer,
                                              VkImageLayout layout);
 inline internal void create_layout_binding(void);
 inline internal void create_descriptor_pools(void);
-inline internal void create_descriptor_sets(void);
+inline internal void create_frame_descriptor_sets(void);
+inline internal void create_texture_descriptor_set(u32 texture_index);
 inline internal void update_uniform_buffer(u32 currentFrame);
 inline internal void create_texture_image(void);
 inline internal VkImageView create_image_view(VkImage *image, VkFormat format,
@@ -197,7 +207,7 @@ internal VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData, void *pUserData);
 
 
-void create_texture_from_asset(AssetStore *asset_store, String key);
+void create_texture_from_asset(AssetStore *asset_store, String key, u32 texture_index);
 
 // TODO: should check if should call vkDestroy
 // explicitly or should let the os handle the cleanup

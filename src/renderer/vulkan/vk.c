@@ -130,20 +130,37 @@ void setup_renderer(void) {
   create_swapchain_image_views();
   create_texture_image_sampler();
 
+  textureImages = (Images){
+      .count  = 2,
+      .images = arena_push_array(meng_vk_arena, VkImage, 2),
+  };
+
+  textureImageViews = (ImageViews){
+      .count = 2,
+      .views = arena_push_array(meng_vk_arena, VkImageView, 2),
+  };
+
+  textureImageMemories = (DeviceMemories){
+      .count          = 2,
+      .deviceMemories = arena_push_array(meng_vk_arena, VkDeviceMemory, 2),
+  };
+
   // TODO: load models at start for now: should be per scene
   // load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
   //               "src/asset_store/assets/models/viking_room.obj");
   // create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("viking_room"));
-  //
-  // load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
-  // "src/asset_store/assets/models/viking_room.png");
+
+  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
+                    "src/asset_store/assets/models/viking_room.png");
   // create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
 
   load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
                 "src/asset_store/assets/models/kowalski.obj");
   create_mesh(meng_vk_arena, &globalAssetStore, STR_LIT("kowalski"));
 
-  create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"));
+  create_texture_from_asset(&globalAssetStore, STR_LIT("kowalski"), 0);
+  create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"), 1);
+
 
   create_depth_resources();
   create_framebuffers();
@@ -151,9 +168,11 @@ void setup_renderer(void) {
   create_index_buffer();
   create_descriptor_pools();
   create_uniform_buffers();
-
-  create_descriptor_sets();
   create_sync_objects();
+
+  create_frame_descriptor_sets();
+  create_texture_descriptor_set(0);
+  create_texture_descriptor_set(1);
 
   // TODO: do resize when changing swapchain
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
@@ -235,9 +254,9 @@ internal inline void create_swapchain(void) {
   }
 
   vkGetSwapchainImagesKHR(device, swapChain, &image_count, NULL);
-  swapChainImages = (SwapChainImages){
-      .images = arena_push_array(meng_vk_arena, VkImage, image_count),
-      .count  = image_count};
+  swapChainImages =
+      (Images){.images = arena_push_array(meng_vk_arena, VkImage, image_count),
+               .count  = image_count};
   vkGetSwapchainImagesKHR(device, swapChain, &image_count,
                           swapChainImages.images);
 
@@ -293,9 +312,11 @@ void cleanup_renderer(void) {
     vkDestroyImageView(device, swapChainImageViews.views[i], NULL);
   }
   vkDestroySwapchainKHR(device, swapChain, NULL);
-  vkDestroyImage(device, textureImage, NULL);
-  vkFreeMemory(device, textureImageMemory, NULL);
-  vkDestroyImageView(device, textureImageView, NULL);
+  for (u64 i = 0; i < textureImages.count; ++i) {
+    vkDestroyImage(device, textureImages.images[i], NULL);
+    vkFreeMemory(device, textureImageMemories.deviceMemories[i], NULL);
+    vkDestroyImageView(device, textureImageViews.views[i], NULL);
+  }
   vkDestroyImage(device, depthImage, NULL);
   vkFreeMemory(device, depthImageMemory, NULL);
   vkDestroyImageView(device, depthImageView, NULL);
@@ -308,7 +329,8 @@ void cleanup_renderer(void) {
     vkDestroyBuffer(device, uniformBuffers[i], NULL);
     vkFreeMemory(device, uniformBuffersMemory[i], NULL);
   }
-  vkDestroyDescriptorSetLayout(device, descriptorSetLayout, NULL);
+  vkDestroyDescriptorSetLayout(device, uboLayout, NULL);
+  vkDestroyDescriptorSetLayout(device, textureLayout, NULL);
   vkDestroyDescriptorPool(device, descriptorPool, NULL);
   if (enable_validation_layers) {
     vkDestroyDebugUtilsMessengerEXT(instance, debugMessenger, NULL);
@@ -631,16 +653,16 @@ inline internal void create_graphics_pipeline(void) {
       .attachmentCount = 1,
       .pAttachments    = &cbas};
 
-  // pipeline layout (uniforms)
-  VkPipelineLayoutCreateInfo p_ci = {
-      .sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-      .setLayoutCount         = 1,
-      .pSetLayouts            = &descriptorSetLayout,
-      .pushConstantRangeCount = 0,
-      .pPushConstantRanges    = NULL};
+  // pipeline layouts
+  VkDescriptorSetLayout setLayouts[] = {uboLayout, textureLayout};
 
-  if (vkCreatePipelineLayout(device, &p_ci, NULL, &pipelineLayout) !=
-      VK_SUCCESS) {
+  VkPipelineLayoutCreateInfo pipelineLayoutInfo = {
+      .sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+      .setLayoutCount = 2,
+      .pSetLayouts    = setLayouts};
+
+  if (vkCreatePipelineLayout(device, &pipelineLayoutInfo, NULL,
+                             &pipelineLayout) != VK_SUCCESS) {
     os_abort(1);
   }
 
@@ -847,8 +869,13 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
   vkCmdBindIndexBuffer(command_buffer, indexBuffer, 0, VK_INDEX_TYPE_UINT32);
 
   vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                          pipelineLayout, 0, 1, &descriptorSets[currentFrame],
-                          0, NULL);
+                          pipelineLayout, 0, 1,
+                          &frameDescriptorSets[currentFrame], 0, NULL);
+
+  vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                          pipelineLayout, 1, 1, &textureDescriptorSets[0], 0,
+                          NULL);
+
   vkCmdDrawIndexed(command_buffer, indices.count, 1, 0, 0, 0);
 
   vkCmdEndRenderPass(command_buffer);
@@ -1127,30 +1154,32 @@ inline internal u32 find_memory_type(u32 type_filter,
 }
 
 inline internal void create_layout_binding(void) {
+  // uniform layout
   VkDescriptorSetLayoutBinding uniform_layout_binding = {
       .binding         = 0,
       .descriptorCount = 1,
       .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
       .stageFlags      = VK_SHADER_STAGE_VERTEX_BIT};
 
+  VkDescriptorSetLayoutCreateInfo ubo_info = {
+      .sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+      .bindingCount = 1,
+      .pBindings    = &uniform_layout_binding};
+  vkCreateDescriptorSetLayout(device, &ubo_info, NULL, &uboLayout);
+
+  // texture layout
   VkDescriptorSetLayoutBinding combined_image_sampler_layout_binding = {
-      .binding         = 1,
+      .binding         = 0,
       .descriptorCount = 1,
       .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
       .stageFlags      = VK_SHADER_STAGE_FRAGMENT_BIT};
 
-  VkDescriptorSetLayoutBinding layout_bindings[2] = {
-      uniform_layout_binding, combined_image_sampler_layout_binding};
-
-  VkDescriptorSetLayoutCreateInfo layoutInfo = {
+  VkDescriptorSetLayoutCreateInfo texture_info = {
       .sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-      .bindingCount = 2,
-      .pBindings    = layout_bindings};
+      .bindingCount = 1,
+      .pBindings    = &combined_image_sampler_layout_binding};
 
-  if (vkCreateDescriptorSetLayout(device, &layoutInfo, NULL,
-                                  &descriptorSetLayout) != VK_SUCCESS) {
-    os_abort(1);
-  }
+  vkCreateDescriptorSetLayout(device, &texture_info, NULL, &textureLayout);
 }
 
 inline internal void create_uniform_buffers(void) {
@@ -1188,7 +1217,7 @@ inline internal void create_descriptor_pools(void) {
   };
   VkDescriptorPoolSize combined_image_sampler_pool_size = {
       .type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-      .descriptorCount = (u32)MAX_FRAMES_IN_FLIGHT,
+      .descriptorCount = 2,
   };
 
   VkDescriptorPoolSize pool_sizes[2] = {uniform_pool_size,
@@ -1198,7 +1227,7 @@ inline internal void create_descriptor_pools(void) {
       .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
       .poolSizeCount = 2,
       .pPoolSizes    = pool_sizes,
-      .maxSets       = MAX_FRAMES_IN_FLIGHT,
+      .maxSets       = MAX_FRAMES_IN_FLIGHT + 2,
   };
 
   if (vkCreateDescriptorPool(device, &pool_ci, NULL, &descriptorPool) !=
@@ -1207,10 +1236,37 @@ inline internal void create_descriptor_pools(void) {
   }
 }
 
-inline internal void create_descriptor_sets(void) {
+inline internal void create_texture_descriptor_set(u32 texture_index) {
+  VkDescriptorSetAllocateInfo allocInfo = {
+      .sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+      .descriptorPool     = descriptorPool,
+      .descriptorSetCount = 1,
+      .pSetLayouts        = &textureLayout,
+  };
+
+  vkAllocateDescriptorSets(device, &allocInfo,
+                           &textureDescriptorSets[texture_index]);
+
+  VkDescriptorImageInfo imageInfo = {
+      .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+      .sampler     = textureSampler,
+      .imageView   = textureImageViews.views[texture_index]};
+
+  VkWriteDescriptorSet descriptorWrite = {
+      .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+      .dstSet          = textureDescriptorSets[texture_index],
+      .dstBinding      = 0,
+      .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+      .descriptorCount = 1,
+      .pImageInfo      = &imageInfo};
+
+  vkUpdateDescriptorSets(device, 1, &descriptorWrite, 0, NULL);
+}
+
+inline internal void create_frame_descriptor_sets(void) {
   VkDescriptorSetLayout layouts[MAX_FRAMES_IN_FLIGHT] = {0};
   for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i) {
-    layouts[i] = descriptorSetLayout;
+    layouts[i] = uboLayout;
   }
 
   VkDescriptorSetAllocateInfo allocInfo = {
@@ -1220,7 +1276,7 @@ inline internal void create_descriptor_sets(void) {
       .pSetLayouts        = layouts,
   };
 
-  if (vkAllocateDescriptorSets(device, &allocInfo, descriptorSets) !=
+  if (vkAllocateDescriptorSets(device, &allocInfo, frameDescriptorSets) !=
       VK_SUCCESS) {
     os_abort(1);
   }
@@ -1231,32 +1287,22 @@ inline internal void create_descriptor_sets(void) {
                                            .range =
                                                sizeof(UniformBufferObject)};
 
-    VkDescriptorImageInfo combined_image_sampler_d_bi = {
-        .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-        .sampler     = textureSampler,
-        .imageView   = textureImageView};
+    VkWriteDescriptorSet descriptorWrite = {
+        .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+        .dstSet          = frameDescriptorSets[i],
+        .dstBinding      = 0,
+        .dstArrayElement = 0,
+        .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+        .descriptorCount = 1,
+        .pBufferInfo     = &uniform_d_bi};
 
-    VkWriteDescriptorSet descriptorWrites[2] = {
-        {.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-         .dstSet          = descriptorSets[i],
-         .dstBinding      = 0,
-         .dstArrayElement = 0,
-         .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-         .descriptorCount = 1,
-         .pBufferInfo     = &uniform_d_bi},
-        {.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-         .dstSet          = descriptorSets[i],
-         .dstBinding      = 1,
-         .dstArrayElement = 0,
-         .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-         .descriptorCount = 1,
-         .pImageInfo      = &combined_image_sampler_d_bi}};
-
-    vkUpdateDescriptorSets(device, 2, descriptorWrites, 0, NULL);
+    vkUpdateDescriptorSets(device, 1, &descriptorWrite, 0, NULL);
   }
 }
 
-void create_texture_from_asset(AssetStore *asset_store, String key) {
+void create_texture_from_asset(AssetStore *asset_store, String key,
+                               u32 texture_index) {
+  assert(texture_index < textureImages.count);
   HashMapGetResult hmg_res = hash_map_get_str(&asset_store->materials, key);
   assert(hmg_res.found);
 
@@ -1279,8 +1325,9 @@ void create_texture_from_asset(AssetStore *asset_store, String key) {
   create_image(texture->width, texture->height, VK_FORMAT_R8G8B8A8_SRGB,
                VK_IMAGE_TILING_OPTIMAL,
                VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &textureImage,
-               &textureImageMemory);
+               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+               &textureImages.images[texture_index],
+               &textureImageMemories.deviceMemories[texture_index]);
 
   VkCommandBufferAllocateInfo cb_ai = {
       .sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
@@ -1298,12 +1345,13 @@ void create_texture_from_asset(AssetStore *asset_store, String key) {
   vkBeginCommandBuffer(cb, &cb_bi);
   // ===========================================================================================
 
-  transition_image_layout(&cb, textureImage, VK_FORMAT_R8G8B8A8_SRGB,
-                          VK_IMAGE_LAYOUT_UNDEFINED,
+  transition_image_layout(&cb, textureImages.images[texture_index],
+                          VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_LAYOUT_UNDEFINED,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-  copy_buffer_image(&cb, staging_buffer, textureImage, texture->width,
-                    texture->height);
-  transition_image_layout(&cb, textureImage, VK_FORMAT_R8G8B8A8_SRGB,
+  copy_buffer_image(&cb, staging_buffer, textureImages.images[texture_index],
+                    texture->width, texture->height);
+  transition_image_layout(&cb, textureImages.images[texture_index],
+                          VK_FORMAT_R8G8B8A8_SRGB,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
@@ -1322,8 +1370,9 @@ void create_texture_from_asset(AssetStore *asset_store, String key) {
   vkDestroyBuffer(device, staging_buffer, NULL);
   vkFreeMemory(device, staging_buffer_memory, NULL);
 
-  textureImageView = create_image_view(&textureImage, VK_FORMAT_R8G8B8A8_SRGB,
-                                       VK_IMAGE_ASPECT_COLOR_BIT);
+  textureImageViews.views[texture_index] =
+      create_image_view(&textureImages.images[texture_index],
+                        VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_ASPECT_COLOR_BIT);
 }
 
 inline internal void create_image(u32 width, u32 height, VkFormat format,
