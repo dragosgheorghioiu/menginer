@@ -895,6 +895,7 @@ void render_entity_recursive(VkCommandBuffer cmd, Entity *entity,
   if (!entity_is_in_frustum(entity, frustum)) {
     return;
   }
+  ++renderer_object;
 
   if (entity->index_buffer_size > 0) {
     vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT, 0,
@@ -963,12 +964,14 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                           &frameDescriptorSets[currentFrame], 0, NULL);
 
   Frustum cam_frustum = camera_extract_frustum(&globalCamera);
+  renderer_object = 0;
   for (u32 i = 0; i < 2; ++i) {
     if (entities[i].parent == NULL) {
       render_entity_recursive(command_buffer, &entities[i], &cam_frustum,
                               pipelineLayout, material_resources);
     }
   }
+  printf("%d\n", renderer_object);
 
   vkCmdEndRenderPass(command_buffer);
   if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS) {

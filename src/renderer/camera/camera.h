@@ -1,9 +1,9 @@
 #ifndef MENG_CAMERA_
 #define MENG_CAMERA_
 
+#include "../../renderer/vertex/vertex.h"
 #include "../../third_party/cglm/include/cglm/cglm.h"
 #include "../../utils/platform.h"
-#include "../../renderer/vertex/vertex.h"
 
 enum CameraProjectionType { PERSPECTIVE, ORTHOGRAPHIC };
 
@@ -12,6 +12,7 @@ struct Camera {
   enum CameraProjectionType type;
   mat4 projection_matrix;
   mat4 view_matrix;
+  mat4 view_proj;
 
   vec3 position;
   vec3 front;
@@ -45,6 +46,7 @@ internal void camera_init(Camera *camera, enum CameraProjectionType type,
                           f32 aspect);
 
 internal Frustum camera_extract_frustum(Camera *camera);
+inline internal void _camera_update_view_proj(Camera *camera);
 
 global_variable Camera globalCamera;
 
