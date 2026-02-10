@@ -176,16 +176,45 @@ void setup_renderer(void) {
     os_abort(1);
   }
 
-  // entity 1
-  // entity_init(&entities[1], (vec3){0.0f, -0.4f, 3.5f},
-  //             (vec3){-90.0f, 0.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
-  // load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
-  //               "src/asset_store/assets/models/viking_room.obj");
-  // load_mesh(&globalAssetStore, STR_LIT("viking_room"), &entities[1]);
-  // load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
-  //                   "src/asset_store/assets/models/viking_room.png");
-  // entities[1].texture_index =
-  //     create_texture_from_asset(&globalAssetStore, STR_LIT("viking_room"));
+  // --- ENTITY 1 SETUP ---
+  entity_init(&entities[1], (vec3){0.0f, -0.4f, 3.5f},
+              (vec3){-90.0f, 0.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
+
+  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
+                    "src/asset_store/assets/models/viking_room.png");
+
+  load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
+                "src/asset_store/assets/models/viking_room.obj");
+  load_mesh(&globalAssetStore, STR_LIT("viking_room"), &entities[1]);
+
+  HashMapGetResult mat_res1 =
+      hash_map_get_str(&globalAssetStore.materials, STR_LIT("viking_room"));
+
+  u32 viking_mat_index = 1;
+
+  if (mat_res1.found) {
+    Material *mat = (Material *)mat_res1.res.vval;
+
+    create_material_descriptor_set(&globalAssetStore, viking_mat_index, mat,
+                                   STR_LIT("viking_room"));
+
+    entities[1].material_index = viking_mat_index;
+  } else {
+    printf(
+        "Material 'viking_room' not found in OBJ. Using default material.\n");
+
+    Material default_mat = {0};
+    glm_vec3_copy((vec3){0.1f, 0.1f, 0.1f}, default_mat.Ka);
+    glm_vec3_copy((vec3){0.8f, 0.8f, 0.8f}, default_mat.Kd);
+    glm_vec3_copy((vec3){0.2f, 0.2f, 0.2f}, default_mat.Ks);
+    default_mat.Ns = 32.0f;
+    default_mat.d  = 1.0f;
+
+    create_material_descriptor_set(&globalAssetStore, viking_mat_index,
+                                   &default_mat, STR_LIT("viking_room"));
+
+    entities[1].material_index = viking_mat_index;
+  }
 
   create_depth_resources();
   create_framebuffers();
@@ -902,7 +931,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                           pipelineLayout, 0, 1,
                           &frameDescriptorSets[currentFrame], 0, NULL);
 
-  for (u32 i = 0; i < 1; ++i) {
+  for (u32 i = 0; i < 2; ++i) {
     vkCmdPushConstants(command_buffer, pipelineLayout,
                        VK_SHADER_STAGE_VERTEX_BIT, 0, 2 * sizeof(mat4),
                        &entities[i].model);
