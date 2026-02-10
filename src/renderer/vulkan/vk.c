@@ -143,14 +143,14 @@ void setup_renderer(void) {
   glm_mat4_copy(globalCamera.projection_matrix, ubo.proj);
   glm_mat4_copy(globalCamera.view_matrix, ubo.view);
 
-  globalScene.entity_count = 2;
-  globalScene.entities     = arena_push_array(meng_vk_arena, Entity, 2);
+  globalScene.entity_count = 3;
+  globalScene.entities     = arena_push_array(meng_vk_arena, Entity, 3);
 
   globalScene.entities[0].asset_id = STR_LIT("kowalski");
   globalScene.entities[0].mesh_path =
       "src/asset_store/assets/models/kowalski.obj";
   globalScene.entities[0].texture_path = NULL;
-  entity_init(&globalScene.entities[0], (vec3){0, -0.4, 1.5}, (vec3){0, 180, 0},
+  entity_init(&globalScene.entities[0], (vec3){0, -1.0, 1.5}, (vec3){0, 180, 0},
               (vec3){1, 1, 1});
 
   globalScene.entities[1].asset_id = STR_LIT("viking_room");
@@ -162,6 +162,14 @@ void setup_renderer(void) {
               (vec3){1, 1, 1});
 
   globalScene.entities[1].parent = &globalScene.entities[0];
+
+  globalScene.entities[2].asset_id  = STR_LIT("meng_cylinder");
+  globalScene.entities[2].mesh_path = NULL;
+  globalScene.entities[2].texture_path =
+      "src/asset_store/assets/models/viking_room.png";
+
+  entity_init(&globalScene.entities[2], (vec3){0, -0.4, 1.5},
+              (vec3){0.0f, 45.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
 
   scene_load_resources(&globalScene, scene_arena);
 }
@@ -898,7 +906,7 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
 
   Frustum cam_frustum = camera_extract_frustum(&globalCamera);
   renderer_object     = 0;
-  for (u32 i = 0; i < 2; ++i) {
+  for (u32 i = 0; i < globalScene.entity_count; ++i) {
     if (globalScene.entities[i].parent == NULL) {
       render_entity_recursive(command_buffer, &globalScene.entities[i],
                               &cam_frustum, pipelineLayout,
@@ -1872,9 +1880,9 @@ void scene_load_resources(Scene *scene, Arena *arena) {
 
     if (e->mesh_path != NULL) {
       load_obj_file(&globalAssetStore, e->asset_id, e->mesh_path);
-
-      load_mesh(&globalAssetStore, e->asset_id, e);
     }
+
+    load_mesh(&globalAssetStore, e->asset_id, e);
 
     HashMapGetResult mat_res =
         hash_map_get_str(&globalAssetStore.materials, e->asset_id);

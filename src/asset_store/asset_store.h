@@ -30,17 +30,16 @@ typedef struct Material Material;
 struct Material {
   char name[64];
 
-  vec3 Ka; 
-  vec3 Kd; 
-  vec3 Ks; 
-  vec3 Ke; 
+  vec3 Ka;
+  vec3 Kd;
+  vec3 Ks;
+  vec3 Ke;
 
-  f32 Ns; 
+  f32 Ns;
   f32 Ni;
   f32 d;
   u8 illum;
 };
-
 
 typedef struct OBJModel OBJModel;
 struct OBJModel {
@@ -86,5 +85,10 @@ internal void load_texture_file(AssetStore *asset_store, String key,
 inline internal void load_material(AssetStore *asset_store, String key,
                                    OBJModel *obj_model, const char *file_path,
                                    String material_name);
+internal OBJModel mesh_gen_cube(Arena *arena, f32 size);
+internal OBJModel mesh_gen_sphere(Arena *arena, f32 radius, u32 segments,
+                                  u32 rings);
+internal OBJModel mesh_gen_cylinder(Arena *arena, f32 radius, f32 height,
+                                    u32 segments);
 
 #endif // ASSET_STORE_MENG_

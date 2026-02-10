@@ -6,6 +6,18 @@ internal void asset_store_init(Arena *arena, AssetStore *asset_store) {
   asset_store->meshes    = *hash_map_init(arena, 256);
   asset_store->sounds    = *hash_map_init(arena, 256);
   asset_store->allocator = arena;
+
+  OBJModel *cube_mesh   = arena_push_array(arena, OBJModel, 1);
+  OBJModel *sphere_mesh = arena_push_array(arena, OBJModel, 1);
+  OBJModel *cyl_mesh    = arena_push_array(arena, OBJModel, 1);
+
+  *cube_mesh   = mesh_gen_cube(arena, 1.0f);
+  *sphere_mesh = mesh_gen_sphere(arena, 1.0f, 32, 32);
+  *cyl_mesh    = mesh_gen_cylinder(arena, 0.5f, 2.0f, 32);
+
+  hash_map_set_str(&asset_store->meshes, STR_LIT("meng_cube"), cube_mesh);
+  hash_map_set_str(&asset_store->meshes, STR_LIT("meng_sphere"), sphere_mesh);
+  hash_map_set_str(&asset_store->meshes, STR_LIT("meng_cylinder"), cyl_mesh);
 }
 
 // NOTE: not final
@@ -333,4 +345,223 @@ inline internal void load_material(AssetStore *asset_store, String key,
   hash_map_set_str(&asset_store->materials, key, material);
 
   fclose(file);
+}
+
+internal OBJModel mesh_gen_cube(Arena *arena, f32 size) {
+  OBJModel model = {0};
+  f32 h          = size * 0.5f;
+
+  model.vertex_count        = 8;
+  model.normal_count        = 6;
+  model.texture_coord_count = 4;
+  model.face_count          = 6;
+
+  model.vertices = arena_push_array(arena, vec4, model.vertex_count);
+  model.normals  = arena_push_array(arena, vec3, model.normal_count);
+  model.texture_coords =
+      arena_push_array(arena, vec3, model.texture_coord_count);
+  model.faces = arena_push_array(arena, OBJFace, model.face_count);
+
+  vec4 verts[] = {{-h, -h, h, 1}, {h, -h, h, 1},   {h, h, h, 1},
+                  {-h, h, h, 1},  {-h, -h, -h, 1}, {h, -h, -h, 1},
+                  {h, h, -h, 1},  {-h, h, -h, 1}};
+  memcpy(model.vertices, verts, sizeof(verts));
+
+  vec3 norms[] = {{0, 0, 1},  {0, 0, -1}, {0, 1, 0},
+                  {0, -1, 0}, {1, 0, 0},  {-1, 0, 0}};
+  memcpy(model.normals, norms, sizeof(norms));
+
+  vec3 uvs[] = {{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}};
+  memcpy(model.texture_coords, uvs, sizeof(uvs));
+
+  u32 face_indices[6][4] = {{0, 1, 2, 3}, {5, 4, 7, 6}, {3, 2, 6, 7},
+                            {0, 4, 5, 1}, {1, 5, 6, 2}, {4, 0, 3, 7}};
+
+  for (u64 i = 0; i < 6; ++i) {
+    model.faces[i].count = 4;
+    model.faces[i].verts = arena_push_array(arena, OBJFaceVert, 4);
+    for (u64 j = 0; j < 4; ++j) {
+      model.faces[i].verts[j].vertex_index  = face_indices[i][j];
+      model.faces[i].verts[j].normal_index  = i;
+      model.faces[i].verts[j].texture_index = j;
+    }
+  }
+
+  model.local_aabb = (AABB){{-h, -h, -h}, {h, h, h}};
+  return model;
+}
+
+internal OBJModel mesh_gen_sphere(Arena *arena, f32 radius, u32 segments,
+                                  u32 rings) {
+  OBJModel model            = {0};
+  model.vertex_count        = (rings + 1) * (segments + 1);
+  model.normal_count        = model.vertex_count;
+  model.texture_coord_count = model.vertex_count;
+  model.face_count          = rings * segments;
+
+  model.vertices = arena_push_array(arena, vec4, model.vertex_count);
+  model.normals  = arena_push_array(arena, vec3, model.normal_count);
+  model.texture_coords =
+      arena_push_array(arena, vec3, model.texture_coord_count);
+  model.faces = arena_push_array(arena, OBJFace, model.face_count);
+
+  u64 v_idx = 0;
+  for (u32 y = 0; y <= rings; ++y) {
+    for (u32 x = 0; x <= segments; ++x) {
+      f32 x_segment = (f32)x / (f32)segments;
+      f32 y_segment = (f32)y / (f32)rings;
+      f32 px        = cosf(x_segment * 2.0f * M_PI) * sinf(y_segment * M_PI);
+      f32 py        = cosf(y_segment * M_PI);
+      f32 pz        = sinf(x_segment * 2.0f * M_PI) * sinf(y_segment * M_PI);
+
+      glm_vec4_copy((vec4){px * radius, py * radius, pz * radius, 1.0f},
+                    model.vertices[v_idx]);
+      glm_vec3_copy((vec3){px, py, pz}, model.normals[v_idx]);
+      glm_vec3_copy((vec3){x_segment, y_segment, 0},
+                    model.texture_coords[v_idx]);
+      v_idx++;
+    }
+  }
+
+  u64 f_idx = 0;
+  for (u32 y = 0; y < rings; ++y) {
+    for (u32 x = 0; x < segments; ++x) {
+      u64 i0 = y * (segments + 1) + x;
+      u64 i1 = i0 + 1;
+      u64 i2 = (y + 1) * (segments + 1) + x;
+      u64 i3 = i2 + 1;
+
+      model.faces[f_idx].count = 4;
+      model.faces[f_idx].verts = arena_push_array(arena, OBJFaceVert, 4);
+      u64 indices[]            = {i0, i1, i3, i2};
+      for (int k = 0; k < 4; ++k) {
+        model.faces[f_idx].verts[k] =
+            (OBJFaceVert){indices[k], indices[k], indices[k]};
+      }
+      f_idx++;
+    }
+  }
+
+  model.local_aabb =
+      (AABB){{-radius, -radius, -radius}, {radius, radius, radius}};
+  return model;
+}
+
+internal OBJModel mesh_gen_cylinder(Arena *arena, f32 radius, f32 height,
+                                    u32 segments) {
+  OBJModel model = {0};
+  f32 hh         = height * 0.5f;
+
+  u32 ring_verts            = segments + 1;
+  model.vertex_count        = (ring_verts * 2) + (ring_verts * 2) + 2;
+  model.normal_count        = model.vertex_count;
+  model.texture_coord_count = model.vertex_count;
+  model.face_count          = segments * 3;
+
+  model.vertices = arena_push_array(arena, vec4, model.vertex_count);
+  model.normals  = arena_push_array(arena, vec3, model.normal_count);
+  model.texture_coords =
+      arena_push_array(arena, vec3, model.texture_coord_count);
+  model.faces = arena_push_array(arena, OBJFace, model.face_count);
+
+  u64 v_ptr = 0;
+
+  u32 side_start = v_ptr;
+  for (u32 i = 0; i <= segments; ++i) {
+    f32 u     = (f32)i / segments;
+    f32 theta = u * 2.0f * M_PI;
+    f32 x     = cosf(theta);
+    f32 z     = sinf(theta);
+
+    glm_vec4_copy((vec4){x * radius, hh, z * radius, 1.0f},
+                  model.vertices[v_ptr]);
+    glm_vec3_copy((vec3){x, 0, z}, model.normals[v_ptr]);
+    glm_vec3_copy((vec3){u, 1.0f, 0}, model.texture_coords[v_ptr]);
+    v_ptr++;
+
+    glm_vec4_copy((vec4){x * radius, -hh, z * radius, 1.0f},
+                  model.vertices[v_ptr]);
+    glm_vec3_copy((vec3){x, 0, z}, model.normals[v_ptr]);
+    glm_vec3_copy((vec3){u, 0.0f, 0}, model.texture_coords[v_ptr]);
+    v_ptr++;
+  }
+
+  u32 top_center_idx = v_ptr;
+  glm_vec4_copy((vec4){0, hh, 0, 1}, model.vertices[v_ptr]);
+  glm_vec3_copy((vec3){0, 1, 0}, model.normals[v_ptr]);
+  glm_vec3_copy((vec3){0.5f, 0.5f, 0}, model.texture_coords[v_ptr]);
+  v_ptr++;
+
+  u32 top_rim_start = v_ptr;
+  for (u32 i = 0; i <= segments; ++i) {
+    f32 theta = ((f32)i / segments) * 2.0f * M_PI;
+    f32 x     = cosf(theta);
+    f32 z     = sinf(theta);
+    glm_vec4_copy((vec4){x * radius, hh, z * radius, 1}, model.vertices[v_ptr]);
+    glm_vec3_copy((vec3){0, 1, 0}, model.normals[v_ptr]);
+    glm_vec3_copy((vec3){(x + 1.0f) * 0.5f, (z + 1.0f) * 0.5f, 0},
+                  model.texture_coords[v_ptr]);
+    v_ptr++;
+  }
+
+  u32 bot_center_idx = v_ptr;
+  glm_vec4_copy((vec4){0, -hh, 0, 1}, model.vertices[v_ptr]);
+  glm_vec3_copy((vec3){0, -1, 0}, model.normals[v_ptr]);
+  glm_vec3_copy((vec3){0.5f, 0.5f, 0}, model.texture_coords[v_ptr]);
+  v_ptr++;
+
+  u32 bot_rim_start = v_ptr;
+  for (u32 i = 0; i <= segments; ++i) {
+    f32 theta = ((f32)i / segments) * 2.0f * M_PI;
+    f32 x     = cosf(theta);
+    f32 z     = sinf(theta);
+    glm_vec4_copy((vec4){x * radius, -hh, z * radius, 1},
+                  model.vertices[v_ptr]);
+    glm_vec3_copy((vec3){0, -1, 0}, model.normals[v_ptr]);
+    glm_vec3_copy((vec3){(x + 1.0f) * 0.5f, (z + 1.0f) * 0.5f, 0},
+                  model.texture_coords[v_ptr]);
+    v_ptr++;
+  }
+
+  u32 f_idx = 0;
+  for (u32 i = 0; i < segments; ++i) {
+    // Sides (Quad) - FIXED WINDING ORDER
+    u32 i0 = side_start + (i * 2);
+    u32 i1 = i0 + 1;
+    u32 i2 = i0 + 2;
+    u32 i3 = i0 + 3;
+
+    model.faces[f_idx].count    = 4;
+    model.faces[f_idx].verts    = arena_push_array(arena, OBJFaceVert, 4);
+    model.faces[f_idx].verts[0] = (OBJFaceVert){i0, i0, i0};
+    model.faces[f_idx].verts[1] = (OBJFaceVert){i2, i2, i2}; // Swapped
+    model.faces[f_idx].verts[2] = (OBJFaceVert){i3, i3, i3}; // Swapped
+    model.faces[f_idx].verts[3] = (OBJFaceVert){i1, i1, i1}; // Swapped
+    f_idx++;
+
+    model.faces[f_idx].count = 3;
+    model.faces[f_idx].verts = arena_push_array(arena, OBJFaceVert, 3);
+    model.faces[f_idx].verts[0] =
+        (OBJFaceVert){top_center_idx, top_center_idx, top_center_idx};
+    model.faces[f_idx].verts[1] = (OBJFaceVert){
+        top_rim_start + i + 1, top_rim_start + i + 1, top_rim_start + i + 1};
+    model.faces[f_idx].verts[2] =
+        (OBJFaceVert){top_rim_start + i, top_rim_start + i, top_rim_start + i};
+    f_idx++;
+
+    model.faces[f_idx].count = 3;
+    model.faces[f_idx].verts = arena_push_array(arena, OBJFaceVert, 3);
+    model.faces[f_idx].verts[0] =
+        (OBJFaceVert){bot_center_idx, bot_center_idx, bot_center_idx};
+    model.faces[f_idx].verts[1] =
+        (OBJFaceVert){bot_rim_start + i, bot_rim_start + i, bot_rim_start + i};
+    model.faces[f_idx].verts[2] = (OBJFaceVert){
+        bot_rim_start + i + 1, bot_rim_start + i + 1, bot_rim_start + i + 1};
+    f_idx++;
+  }
+
+  glm_vec3_copy((vec3){-radius, -hh, -radius}, model.local_aabb.min);
+  glm_vec3_copy((vec3){radius, hh, radius}, model.local_aabb.max);
+
+  return model;
 }
