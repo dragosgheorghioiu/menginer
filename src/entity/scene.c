@@ -1,16 +1,16 @@
 #include "scene.h"
 
 internal void scene_init(Scene *scene, Entity *entities, u64 entity_count,
-                         Camera *camera, LightSource *light_source) {
+                         Camera *camera, SceneLight *light_source) {
   scene->entities     = entities;
   scene->entity_count = entity_count;
   scene->camera       = camera;
 
   if (light_source) {
-    scene->light_source = *light_source;
+    scene->light = *light_source;
   } else {
-    glm_vec3_copy((vec3){0.0f, 10.0f, 0.0f}, scene->light_source.position);
-    glm_vec3_copy((vec3){1.0f, 1.0f, 1.0f}, scene->light_source.color);
+    glm_vec3_copy((vec3){0.0f, 10.0f, 0.0f}, scene->light.position);
+    glm_vec3_copy((vec3){1.0f, 1.0f, 1.0f}, scene->light.color);
   }
 
   for (u64 i = 0; i < entity_count; ++i) {
@@ -52,6 +52,10 @@ internal void scene_load_level(Arena *arena, const char *file_path,
 
   camera_update_vectors(&globalCamera);
   _camera_update_view_proj(&globalCamera);
+
+  glm_vec3_copy(scene->light.position, globalScene.light.position);
+  glm_vec3_copy(scene->light.color, globalScene.light.color);
+
   globalScene.entities = arena_push_array(arena, Entity, scene->entity_count);
   globalScene.entity_count = scene->entity_count;
 
@@ -60,19 +64,30 @@ internal void scene_load_level(Arena *arena, const char *file_path,
     Entity *dest        = &globalScene.entities[i];
 
     dest->asset_id = source->asset_id;
+    dest->mesh_path =
+        source->has_mesh ? str_to_cstr(arena, source->mesh_path) : NULL;
+    dest->texture_path =
+        source->has_texture ? str_to_cstr(arena, source->texture_path) : NULL;
 
-    if (source->has_mesh) {
-      dest->mesh_path = str_to_cstr(arena, source->mesh_path);
-    } else {
-      dest->mesh_path = NULL;
-    }
-
-    if (source->has_texture) {
-      dest->texture_path = str_to_cstr(arena, source->texture_path);
-    } else {
-      dest->texture_path = NULL;
-    }
+    dest->parent       = NULL;
+    dest->first_child  = NULL;
+    dest->next_sibling = NULL;
 
     entity_init(dest, source->position, source->rotation, source->scale);
+  }
+
+  for (u64 i = 0; i < scene->entity_count; ++i) {
+    SceneEntity *source = &scene->entities[i];
+
+    if (source->has_parent && source->parent_index >= 0 &&
+        source->parent_index < (i64)scene->entity_count) {
+
+      Entity *child  = &globalScene.entities[i];
+      Entity *parent = &globalScene.entities[source->parent_index];
+
+      if (child != parent) {
+        entity_add_child(parent, child);
+      }
+    }
   }
 }

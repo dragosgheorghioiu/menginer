@@ -25,7 +25,7 @@ layout(set = 1, binding = 1) uniform MaterialUBO {
     vec4 specular;
 } material;
 
-const float AMBIENT_STRENGTH = 0.5f; 
+const float AMBIENT_STRENGTH = 0.1f; 
 
 void main() {
     vec4 texColor = texture(texSampler, fragTexCoord);

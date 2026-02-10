@@ -3,12 +3,18 @@
 
 #include "../renderer/camera/camera.h"
 
+typedef struct SceneLight SceneLight;
+struct SceneLight {
+  vec3 position;
+  vec3 color;
+};
+
 typedef struct SceneEntity SceneEntity;
 struct SceneEntity {
   String asset_id;
   String mesh_path;
   String texture_path;
-  String parent_id;
+  u64 parent_index;
   vec3 position;
   vec3 rotation;
   vec3 scale;
@@ -33,9 +39,13 @@ struct SceneFile {
     f32 far_plane;
     f32 ortho_size;
   } camera;
+
+  SceneLight light;
 };
 
 internal SceneFile *load_scene_file(Arena *allocator, const char *file_path);
 internal void camera_setup_from_file(Camera *camera, SceneFile *file);
+
+internal i64 find_entity_index(SceneEntity *entities, u64 count, String name);
 
 #endif // SCENE_PARSER_H

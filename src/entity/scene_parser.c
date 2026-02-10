@@ -16,6 +16,9 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
   parsed_scene->camera.position[1] = 0.0f;
   parsed_scene->camera.position[2] = 0.0f;
 
+  glm_vec3_copy((vec3){0.0f, 0.0f, 0.0f}, parsed_scene->light.position);
+  glm_vec3_copy((vec3){1.0f, 1.0f, 1.0f}, parsed_scene->light.color);
+
   FILE *file = fopen((char *)file_path, "rb");
   if (!file) {
     printf("Error: Could not open scene file: %s\n", file_path);
@@ -25,21 +28,24 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
   String entity_keyword = STR_LIT("entity");
   String camera_keyword = STR_LIT("camera");
 
-  String type_key       = STR_LIT("type:");
-  String persp_val      = STR_LIT("perspective");
-  String ortho_val      = STR_LIT("orthographic");
-  String fov_key        = STR_LIT("fov:");
-  String near_key       = STR_LIT("near:");
-  String far_key        = STR_LIT("far:");
-  String asset_id_key   = STR_LIT("asset_id:");
-  String mesh_key       = STR_LIT("mesh:");
-  String texture_key    = STR_LIT("texture:");
-  String position_key   = STR_LIT("position:");
-  String rotation_key   = STR_LIT("rotation:");
-  String scale_key      = STR_LIT("scale:");
-  String parent_key     = STR_LIT("parent:");
+  String type_key     = STR_LIT("type:");
+  String persp_val    = STR_LIT("perspective");
+  String ortho_val    = STR_LIT("orthographic");
+  String fov_key      = STR_LIT("fov:");
+  String near_key     = STR_LIT("near:");
+  String far_key      = STR_LIT("far:");
+  String asset_id_key = STR_LIT("asset_id:");
+  String mesh_key     = STR_LIT("mesh:");
+  String texture_key  = STR_LIT("texture:");
+  String position_key = STR_LIT("position:");
+  String rotation_key = STR_LIT("rotation:");
+  String scale_key    = STR_LIT("scale:");
+  String parent_key   = STR_LIT("parent:");
 
-  // Camera specific keys
+  String light_keyword = STR_LIT("light");
+  String pos_key_short = STR_LIT("pos:");
+  String color_key     = STR_LIT("color:");
+
   String yaw_key   = STR_LIT("yaw:");
   String pitch_key = STR_LIT("pitch:");
 
@@ -73,7 +79,7 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
     parsed_scene->entities[i].asset_id     = (String){0};
     parsed_scene->entities[i].mesh_path    = (String){0};
     parsed_scene->entities[i].texture_path = (String){0};
-    parsed_scene->entities[i].parent_id    = (String){0};
+    parsed_scene->entities[i].parent_index = 0;
     parsed_scene->entities[i].has_mesh     = 0;
     parsed_scene->entities[i].has_texture  = 0;
     parsed_scene->entities[i].has_parent   = 0;
@@ -93,6 +99,7 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
   u64 entity_offset = 0;
   b32 in_entity     = 0;
   b32 in_camera     = 0;
+  b32 in_light      = 0;
 
   for (; fgets((char *)line, sizeof(line), file);) {
     ArenaTemp scratch_arena =
@@ -123,6 +130,12 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
       continue;
     }
 
+    if (str_eq(words.strs[0], light_keyword)) {
+      in_light = 1;
+      arena_release_scratch(&scratch_arena);
+      continue;
+    }
+
     if (str_eq(words.strs[0], close_brace)) {
       if (in_entity) {
         entity_offset++;
@@ -130,6 +143,9 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
       }
       if (in_camera) {
         in_camera = 0;
+      }
+      if (in_light) {
+        in_light = 0;
       }
       arena_release_scratch(&scratch_arena);
       continue;
@@ -166,6 +182,21 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
       }
     }
 
+    else if (in_light) {
+      if (str_eq(words.strs[0], pos_key_short) ||
+          str_eq(words.strs[0], position_key)) {
+        assert(words.count >= 4);
+        parsed_scene->light.position[0] = str_to_f32(words.strs[1]);
+        parsed_scene->light.position[1] = str_to_f32(words.strs[2]);
+        parsed_scene->light.position[2] = str_to_f32(words.strs[3]);
+      } else if (str_eq(words.strs[0], color_key)) {
+        assert(words.count >= 4);
+        parsed_scene->light.color[0] = str_to_f32(words.strs[1]);
+        parsed_scene->light.color[1] = str_to_f32(words.strs[2]);
+        parsed_scene->light.color[2] = str_to_f32(words.strs[3]);
+      }
+    }
+
     else if (in_entity && entity_offset < parsed_scene->entity_count) {
       SceneEntity *curr_entity = &parsed_scene->entities[entity_offset];
 
@@ -197,8 +228,22 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
         }
       } else if (str_eq(words.strs[0], parent_key)) {
         assert(words.count >= 2);
-        curr_entity->parent_id  = str_cp(allocator, words.strs[1]);
-        curr_entity->has_parent = 1;
+
+        i64 p_index = (i64)str_to_f32(words.strs[1]);
+
+        if (p_index >= 0 && p_index < (i64)parsed_scene->entity_count) {
+          if (p_index != (i64)entity_offset) {
+            curr_entity->parent_index = p_index;
+            curr_entity->has_parent   = 1;
+          } else {
+            printf("Warning: Entity %lu cannot be its own parent.\n",
+                   entity_offset);
+          }
+        } else {
+          printf("Warning: Parent index %ld is out of bounds (Entity count: "
+                 "%lu)\n",
+                 p_index, parsed_scene->entity_count);
+        }
       }
     }
 
@@ -220,4 +265,13 @@ internal void camera_setup_from_file(Camera *camera, SceneFile *file) {
   camera_update_vectors(camera);
 
   _camera_update_view_proj(camera);
+}
+
+internal i64 find_entity_index(SceneEntity *entities, u64 count, String name) {
+  for (u64 i = 0; i < count; ++i) {
+    if (str_eq(entities[i].asset_id, name)) {
+      return (i64)i;
+    }
+  }
+  return -1;
 }

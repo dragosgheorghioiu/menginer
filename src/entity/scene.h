@@ -2,12 +2,7 @@
 #define MENG_SCENE_
 
 #include "../renderer/camera/camera.h"
-
-typedef struct LightSource LightSource;
-struct LightSource {
-  vec3 position;
-  vec3 color;
-};
+#include "scene_parser.h"
 
 typedef struct Scene Scene;
 struct Scene {
@@ -16,11 +11,11 @@ struct Scene {
 
   Camera *camera;
 
-  LightSource light_source;
+  SceneLight light;
 };
 
 internal void scene_init(Scene *scene, Entity *entities, u64 entity_count,
-                         Camera *camera, LightSource *light_source);
+                         Camera *camera, SceneLight *light_source);
 
 internal void scene_load_level(Arena *arena, const char *file_path, f32 aspect);
 

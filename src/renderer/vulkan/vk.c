@@ -1300,11 +1300,8 @@ inline internal void update_uniform_buffer(u32 currentFrame) {
 
   glm_vec3_copy(globalCamera.position, ubo.cameraPos);
 
-  vec3 lightPos   = {0.0f, -0.4f, 1.5f};
-  vec3 lightColor = {1.0f, 1.0f, 1.0f};
-
-  glm_vec3_copy(lightPos, ubo.lightPos);
-  glm_vec3_copy(lightColor, ubo.lightColor);
+  glm_vec3_copy(globalScene.light.position, ubo.lightPos);
+  glm_vec3_copy(globalScene.light.color, ubo.lightColor);
 
   memcpy(uniformBuffersMapped[currentFrame], &ubo, sizeof(ubo));
 }
@@ -1872,23 +1869,6 @@ void scene_load_resources(Scene *scene, Arena *arena) {
       create_material_descriptor_set(&globalAssetStore, i, &default_mat,
                                      e->asset_id);
       e->material_index = i;
-    }
-  }
-
-  for (u32 i = 0; i < count; ++i) {
-    Entity *child  = &scene->entities[i];
-    Entity *parent = child->parent;
-
-    if (parent != NULL) {
-      if (parent->first_child == NULL) {
-        parent->first_child = child;
-      } else {
-        Entity *sibling = parent->first_child;
-        while (sibling->next_sibling != NULL) {
-          sibling = sibling->next_sibling;
-        }
-        sibling->next_sibling = child;
-      }
     }
   }
 
