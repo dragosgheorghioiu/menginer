@@ -889,6 +889,35 @@ internal inline void create_command_buffers(void) {
   }
 }
 
+void render_entity_recursive(VkCommandBuffer cmd, Entity *entity,
+                             Frustum *frustum, VkPipelineLayout layout,
+                             MaterialResource *materials) {
+  if (!entity_is_in_frustum(entity, frustum)) {
+    return;
+  }
+
+  if (entity->index_buffer_size > 0) {
+    vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT, 0,
+                       2 * sizeof(mat4), &entity->model);
+
+    VkDescriptorSet current_material_set =
+        materials[entity->material_index].descriptor_set;
+
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 1, 1,
+                            &current_material_set, 0, NULL);
+
+    vkCmdDrawIndexed(cmd, entity->index_buffer_size, 1,
+                     entity->index_buffer_offset, entity->vertex_buffer_offset,
+                     0);
+  }
+
+  Entity *child = entity->first_child;
+  while (child != NULL) {
+    render_entity_recursive(cmd, child, frustum, layout, materials);
+    child = child->next_sibling;
+  }
+}
+
 inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                                            u32 image_index) {
   VkCommandBufferBeginInfo cb_bi = {
@@ -933,21 +962,12 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                           pipelineLayout, 0, 1,
                           &frameDescriptorSets[currentFrame], 0, NULL);
 
+  Frustum cam_frustum = camera_extract_frustum(&globalCamera);
   for (u32 i = 0; i < 2; ++i) {
-    vkCmdPushConstants(command_buffer, pipelineLayout,
-                       VK_SHADER_STAGE_VERTEX_BIT, 0, 2 * sizeof(mat4),
-                       &entities[i].model);
-
-    VkDescriptorSet current_material_set =
-        material_resources[entities[i].material_index].descriptor_set;
-
-    vkCmdBindDescriptorSets(command_buffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                            pipelineLayout, 1, 1, &current_material_set, 0,
-                            NULL);
-
-    vkCmdDrawIndexed(command_buffer, entities[i].index_buffer_size, 1,
-                     entities[i].index_buffer_offset,
-                     entities[i].vertex_buffer_offset, 0);
+    if (entities[i].parent == NULL) {
+      render_entity_recursive(command_buffer, &entities[i], &cam_frustum,
+                              pipelineLayout, material_resources);
+    }
   }
 
   vkCmdEndRenderPass(command_buffer);
@@ -1820,6 +1840,11 @@ internal void load_mesh(AssetStore *asset_store, String key, Entity *entity) {
   entity->index_buffer_offset  = indices.count;
   entity->vertex_buffer_offset = vertices.count;
   entity->index_buffer_size    = index_cursor;
+
+  for (u32 i = 0; i < 3; ++i) {
+    entity->local_aabb.min[i] = obj_model->local_aabb.min[i];
+    entity->local_aabb.max[i] = obj_model->local_aabb.max[i];
+  }
 
   indices.count += index_cursor;
   vertices.count += vertex_cursor;

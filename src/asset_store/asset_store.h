@@ -57,8 +57,8 @@ struct OBJModel {
   vec3 *texture_coords;
   vec3 *normals;
   vec3 *parameter_spaces;
-  // TODO: enable this when having different types of shading
-  // b32  smooth_shading;
+
+  AABB local_aabb;
 };
 
 typedef struct AssetStore AssetStore;

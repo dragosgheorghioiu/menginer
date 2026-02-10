@@ -70,6 +70,8 @@ internal void load_obj_file(AssetStore *asset_store, String key,
   u64 parameter_spaces_offset = 0;
   u64 faces_offset            = 0;
 
+  AABB aabb = {0};
+
   for (; fgets((char *)line, sizeof(line), file);) {
     ArenaTemp scratch_arena =
         arena_get_scratch(&load_obj_scratch_arena.arena, 1);
@@ -91,6 +93,10 @@ internal void load_obj_file(AssetStore *asset_store, String key,
 
       for (u32 i = 0; i < 4; ++i) {
         parsed_obj->vertices[vertices_offset][i] = vert[i];
+        if (i < 3) {
+          aabb.min[i] = MIN(vert[i], aabb.min[i]);
+          aabb.max[i] = MAX(vert[i], aabb.max[i]);
+        }
       }
       ++vertices_offset;
     } else if (str_eq(words.strs[0], vt_char)) {
@@ -210,6 +216,11 @@ internal void load_obj_file(AssetStore *asset_store, String key,
     load_material(asset_store, key, parsed_obj,
                   str_to_cstr(load_obj_scratch_arena.arena, material_file),
                   material_name);
+  }
+
+  for (u32 i = 0; i < 3; ++i) {
+    parsed_obj->local_aabb.min[i] = aabb.min[i];
+    parsed_obj->local_aabb.max[i] = aabb.max[i];
   }
 
   hash_map_set_str(&asset_store->meshes, key, parsed_obj);

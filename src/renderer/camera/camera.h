@@ -3,6 +3,7 @@
 
 #include "../../third_party/cglm/include/cglm/cglm.h"
 #include "../../utils/platform.h"
+#include "../../renderer/vertex/vertex.h"
 
 enum CameraProjectionType { PERSPECTIVE, ORTHOGRAPHIC };
 
@@ -42,6 +43,8 @@ internal void camera_rotate_fps(Camera *camera, f32 x_offset, f32 y_offset,
                                 f32 sensitivity);
 internal void camera_init(Camera *camera, enum CameraProjectionType type,
                           f32 aspect);
+
+internal Frustum camera_extract_frustum(Camera *camera);
 
 global_variable Camera globalCamera;
 

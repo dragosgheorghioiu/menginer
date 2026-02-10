@@ -155,3 +155,56 @@ internal void camera_init(Camera *camera, enum CameraProjectionType type,
 
   camera_update_vectors(camera);
 }
+
+internal Frustum camera_extract_frustum(Camera *camera) {
+    Frustum frustum;
+    mat4 vp;
+
+    glm_mat4_mul(camera->projection_matrix, camera->view_matrix, vp);
+    
+    frustum.planes[0].normal[0] = vp[0][3] + vp[0][0];
+    frustum.planes[0].normal[1] = vp[1][3] + vp[1][0];
+    frustum.planes[0].normal[2] = vp[2][3] + vp[2][0];
+    frustum.planes[0].distance  = vp[3][3] + vp[3][0];
+
+    frustum.planes[1].normal[0] = vp[0][3] - vp[0][0];
+    frustum.planes[1].normal[1] = vp[1][3] - vp[1][0];
+    frustum.planes[1].normal[2] = vp[2][3] - vp[2][0];
+    frustum.planes[1].distance  = vp[3][3] - vp[3][0];
+
+    frustum.planes[2].normal[0] = vp[0][3] + vp[0][1];
+    frustum.planes[2].normal[1] = vp[1][3] + vp[1][1];
+    frustum.planes[2].normal[2] = vp[2][3] + vp[2][1];
+    frustum.planes[2].distance  = vp[3][3] + vp[3][1];
+
+    frustum.planes[3].normal[0] = vp[0][3] - vp[0][1];
+    frustum.planes[3].normal[1] = vp[1][3] - vp[1][1];
+    frustum.planes[3].normal[2] = vp[2][3] - vp[2][1];
+    frustum.planes[3].distance  = vp[3][3] - vp[3][1];
+
+    frustum.planes[4].normal[0] = vp[0][2];
+    frustum.planes[4].normal[1] = vp[1][2];
+    frustum.planes[4].normal[2] = vp[2][2];
+    frustum.planes[4].distance  = vp[3][2];
+
+    frustum.planes[5].normal[0] = vp[0][3] - vp[0][2];
+    frustum.planes[5].normal[1] = vp[1][3] - vp[1][2];
+    frustum.planes[5].normal[2] = vp[2][3] - vp[2][2];
+    frustum.planes[5].distance  = vp[3][3] - vp[3][2];
+
+    for (int i = 0; i < 6; i++) {
+        f32 length = sqrtf(frustum.planes[i].normal[0] * frustum.planes[i].normal[0] + 
+                           frustum.planes[i].normal[1] * frustum.planes[i].normal[1] + 
+                           frustum.planes[i].normal[2] * frustum.planes[i].normal[2]);
+        
+        if (length > 0.000001f) {
+            f32 inv_len = 1.0f / length;
+            frustum.planes[i].normal[0] *= inv_len;
+            frustum.planes[i].normal[1] *= inv_len;
+            frustum.planes[i].normal[2] *= inv_len;
+            frustum.planes[i].distance  *= inv_len;
+        }
+    }
+
+    return frustum;
+}

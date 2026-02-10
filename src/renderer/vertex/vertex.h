@@ -5,6 +5,17 @@
 #include "../../utils/platform.h"
 #include "vulkan/vulkan_core.h"
 
+typedef struct Plane Plane;
+struct Plane {
+    vec3 normal;
+    f32 distance;
+};
+
+typedef struct Frustum Frustum;
+struct Frustum {
+    Plane planes[6]; 
+};
+
 typedef struct Vertex Vertex;
 struct Vertex {
   vec3 pos;
@@ -36,11 +47,18 @@ struct UniformBufferObject {
   f32 pad2;
 };
 
-typedef struct GPUMaterial {
+typedef struct GPUMaterial GPUMaterial;
+struct GPUMaterial {
   vec4 ambient;  // .xyz = Ka, .w = padding or dissolve (d)
   vec4 diffuse;  // .xyz = Kd, .w = padding
   vec4 specular; // .xyz = Ks, .w = shininess (Ns)
-} GPUMaterial;
+};
+
+typedef struct AABB AABB;
+struct AABB {
+  vec3 min;
+  vec3 max;
+};
 
 internal VkVertexInputBindingDescription get_binding_description(void);
 internal AttributeDescriptions get_attribute_descriptions(void);
