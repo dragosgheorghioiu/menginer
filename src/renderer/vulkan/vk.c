@@ -216,6 +216,8 @@ void setup_renderer(void) {
     entities[1].material_index = viking_mat_index;
   }
 
+  entity_add_child(&entities[0], &entities[1]);
+
   create_depth_resources();
   create_framebuffers();
   create_vertex_buffer();
