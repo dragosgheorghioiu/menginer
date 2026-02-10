@@ -40,7 +40,7 @@ void main() {
     vec3 diffuse = diff * material.diffuse.rgb * ubo.lightColor;
 
     vec3 H = normalize(L + V);
-    float shininess = max(material.specular.w, 32.0f);
+    float shininess = material.specular.w;
     float spec = pow(max(dot(N, H), 0.0f), shininess);
     
     vec3 specular = spec * material.specular.rgb * ubo.lightColor;

@@ -20,6 +20,7 @@
 
 #include "asset_store/asset_store.h"
 #include "entity/entity.h"
+#include "entity/scene.h"
 #include "renderer/camera/camera.h"
 #include "renderer/renderer.h"
 #include "renderer/vertex/vertex.h"
@@ -34,6 +35,7 @@
 
 #include "asset_store/asset_store.c"
 #include "entity/entity.c"
+#include "entity/scene.c"
 #include "renderer/camera/camera.c"
 #include "renderer/renderer.c"
 #include "renderer/vertex/vertex.c"

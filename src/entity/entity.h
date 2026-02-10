@@ -25,6 +25,10 @@ struct Entity {
   AABB local_aabb;
   AABB world_aabb;
   b32 visible;
+
+  String asset_id;
+  char *mesh_path;
+  char *texture_path;
 };
 
 internal void entity_init(Entity *entity, vec3 position, vec3 rotation,

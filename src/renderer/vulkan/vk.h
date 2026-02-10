@@ -11,7 +11,12 @@
 
 // TODO: these should stay in their own file
 #include "../../entity/entity.h"
-global_variable Entity entities[2];
+typedef struct Entities Entities;
+struct Entities {
+  Entity *entities;
+  u64 count;
+};
+global_variable Entities entities;
 
 // validation layers
 #ifdef _MENG_DEBUG_MODE
@@ -94,18 +99,25 @@ struct Indices {
 global_variable Indices indices;
 
 // TODO: make this variable length
-#define MAX_MATERIALS 128
-typedef struct MaterialResource {
+typedef struct MaterialResource MaterialResource;
+struct MaterialResource {
   VkBuffer buffer;
   VkDeviceMemory memory;
   VkDescriptorSet descriptor_set;
-} MaterialResource;
+};
 
-MaterialResource material_resources[MAX_MATERIALS];
+typedef struct MaterialResources MaterialResources;
+struct MaterialResources {
+  MaterialResource *resources;
+  u64 count;
+};
+
+global_variable MaterialResources material_resources;
 
 #define MAX_FRAMES_IN_FLIGHT 2
 #define MAX_DEVICE_EXTENSION_COUNT 2
 global_variable Arena *meng_vk_arena;
+global_variable Arena *scene_arena;
 
 global_variable VkInstance instance;
 global_variable VkDebugUtilsMessengerEXT debugMessenger;
@@ -225,6 +237,13 @@ inline internal void create_image(u32 width, u32 height, VkFormat format,
                                   VkImageTiling tiling, VkImageUsageFlags usage,
                                   VkMemoryPropertyFlags properties,
                                   VkImage *img, VkDeviceMemory *img_mem);
+void scene_load_resources(Scene *scene, Arena *arena);
+
+internal void cleanup_scene_gpu_resources(void);
+
+internal void load_asset_for_entity(Entity *entity, String asset_name,
+                                    char *obj_path, char *texture_path,
+                                    u32 material_index);
 
 inline internal VkFormat find_supported_format(void);
 

@@ -17,6 +17,7 @@ void setup_renderer(void) {
   meng_vk_arena      = arena_alloc();
   vertices.allocator = arena_alloc();
   indices.allocator  = arena_alloc();
+  scene_arena        = arena_alloc();
 
   if (volkInitialize() != VK_SUCCESS) {
     printf("could not init initialize volk");
@@ -127,113 +128,42 @@ void setup_renderer(void) {
   create_render_pass();
 
   create_layout_binding();
-
-  create_graphics_pipeline();
+  create_texture_image_sampler();
+  create_swapchain_image_views();
   create_command_pool();
   create_command_buffers();
-  create_swapchain_image_views();
-  create_texture_image_sampler();
-
-  create_descriptor_pools();
-
-  textureImages = (TextureImages){
-      .count         = 2,
-      .images        = arena_push_array(meng_vk_arena, VkImage, 2),
-      .current_index = 0,
-  };
-
-  textureImageViews = (ImageViews){
-      .count = 2,
-      .views = arena_push_array(meng_vk_arena, VkImageView, 2),
-  };
-
-  textureImageMemories = (DeviceMemories){
-      .count          = 2,
-      .deviceMemories = arena_push_array(meng_vk_arena, VkDeviceMemory, 2),
-  };
-
-  // --- ENTITY 0 SETUP ---
-  entity_init(&entities[0], (vec3){0.0f, -0.4f, 1.5f},
-              (vec3){0.0f, 180.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
-
-  load_obj_file(&globalAssetStore, STR_LIT("kowalski"),
-                "src/asset_store/assets/models/kowalski.obj");
-
-  load_mesh(&globalAssetStore, STR_LIT("kowalski"), &entities[0]);
-
-  HashMapGetResult mat_res =
-      hash_map_get_str(&globalAssetStore.materials, STR_LIT("kowalski"));
-
-  if (mat_res.found) {
-    Material *mat = (Material *)mat_res.res.vval;
-
-    create_material_descriptor_set(&globalAssetStore, 0, mat,
-                                   STR_LIT("kowalski"));
-
-    entities[0].material_index = 0;
-  } else {
-    printf("Material 'kowalski' not found!\n");
-    os_abort(1);
-  }
-
-  // --- ENTITY 1 SETUP ---
-  entity_init(&entities[1], (vec3){0.0f, -0.4f, 3.5f},
-              (vec3){-90.0f, 0.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
-
-  load_texture_file(&globalAssetStore, STR_LIT("viking_room"),
-                    "src/asset_store/assets/models/viking_room.png");
-
-  load_obj_file(&globalAssetStore, STR_LIT("viking_room"),
-                "src/asset_store/assets/models/viking_room.obj");
-  load_mesh(&globalAssetStore, STR_LIT("viking_room"), &entities[1]);
-
-  HashMapGetResult mat_res1 =
-      hash_map_get_str(&globalAssetStore.materials, STR_LIT("viking_room"));
-
-  u32 viking_mat_index = 1;
-
-  if (mat_res1.found) {
-    Material *mat = (Material *)mat_res1.res.vval;
-
-    create_material_descriptor_set(&globalAssetStore, viking_mat_index, mat,
-                                   STR_LIT("viking_room"));
-
-    entities[1].material_index = viking_mat_index;
-  } else {
-    printf(
-        "Material 'viking_room' not found in OBJ. Using default material.\n");
-
-    Material default_mat = {0};
-    glm_vec3_copy((vec3){0.1f, 0.1f, 0.1f}, default_mat.Ka);
-    glm_vec3_copy((vec3){0.8f, 0.8f, 0.8f}, default_mat.Kd);
-    glm_vec3_copy((vec3){0.2f, 0.2f, 0.2f}, default_mat.Ks);
-    default_mat.Ns = 32.0f;
-    default_mat.d  = 1.0f;
-
-    create_material_descriptor_set(&globalAssetStore, viking_mat_index,
-                                   &default_mat, STR_LIT("viking_room"));
-
-    entities[1].material_index = viking_mat_index;
-  }
-
-  entity_add_child(&entities[0], &entities[1]);
-
-  create_depth_resources();
-  create_framebuffers();
-  create_vertex_buffer();
-  create_index_buffer();
-  create_uniform_buffers();
+  create_graphics_pipeline();
   create_sync_objects();
+  create_uniform_buffers();
 
-  create_frame_descriptor_sets();
-
-  // TODO: do resize when changing swapchain
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
 
   camera_init(&globalCamera, PERSPECTIVE, aspect);
 
   glm_mat4_copy(globalCamera.projection_matrix, ubo.proj);
   glm_mat4_copy(globalCamera.view_matrix, ubo.view);
+
+  globalScene.entity_count = 2;
+  globalScene.entities     = arena_push_array(meng_vk_arena, Entity, 2);
+
+  globalScene.entities[0].asset_id = STR_LIT("kowalski");
+  globalScene.entities[0].mesh_path =
+      "src/asset_store/assets/models/kowalski.obj";
+  globalScene.entities[0].texture_path = NULL;
+  entity_init(&globalScene.entities[0], (vec3){0, -0.4, 1.5}, (vec3){0, 180, 0},
+              (vec3){1, 1, 1});
+
+  globalScene.entities[1].asset_id = STR_LIT("viking_room");
+  globalScene.entities[1].mesh_path =
+      "src/asset_store/assets/models/viking_room.obj";
+  globalScene.entities[1].texture_path =
+      "src/asset_store/assets/models/viking_room.png";
+  entity_init(&globalScene.entities[1], (vec3){0, -0.4, 3.5}, (vec3){-90, 0, 0},
+              (vec3){1, 1, 1});
+
+  globalScene.entities[1].parent = &globalScene.entities[0];
+
+  scene_load_resources(&globalScene, scene_arena);
 }
 
 internal inline void create_swapchain(void) {
@@ -367,9 +297,9 @@ void cleanup_renderer(void) {
     vkFreeMemory(device, textureImageMemories.deviceMemories[i], NULL);
     vkDestroyImageView(device, textureImageViews.views[i], NULL);
   }
-  for (u32 i = 0; i < MAX_MATERIALS; ++i) {
-    vkDestroyBuffer(device, material_resources[i].buffer, NULL);
-    vkFreeMemory(device, material_resources[i].memory, NULL);
+  for (u32 i = 0; i < material_resources.count; ++i) {
+    vkDestroyBuffer(device, material_resources.resources[i].buffer, NULL);
+    vkFreeMemory(device, material_resources.resources[i].memory, NULL);
   }
   vkDestroyImage(device, depthImage, NULL);
   vkFreeMemory(device, depthImageMemory, NULL);
@@ -393,6 +323,9 @@ void cleanup_renderer(void) {
   vkDestroySurfaceKHR(instance, surface, NULL);
   vkDestroyInstance(instance, NULL);
 
+  arena_clear(vertices.allocator);
+  arena_clear(indices.allocator);
+  arena_clear(scene_arena);
   arena_clear(meng_vk_arena);
 }
 
@@ -845,8 +778,8 @@ inline internal void create_render_pass(void) {
 internal inline void create_framebuffers(void) {
   swapChainFramebuffers = (SwapChainFramebuffers){
       .count = swapChainImages.count,
-      .fbs   = arena_push_array(meng_vk_arena, VkFramebuffer,
-                                swapChainImages.count)};
+      .fbs =
+          arena_push_array(scene_arena, VkFramebuffer, swapChainImages.count)};
 
   for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
     VkImageView attachments[2] = {swapChainImageViews.views[i], depthImageView};
@@ -964,14 +897,14 @@ inline internal void record_command_buffer(VkCommandBuffer command_buffer,
                           &frameDescriptorSets[currentFrame], 0, NULL);
 
   Frustum cam_frustum = camera_extract_frustum(&globalCamera);
-  renderer_object = 0;
+  renderer_object     = 0;
   for (u32 i = 0; i < 2; ++i) {
-    if (entities[i].parent == NULL) {
-      render_entity_recursive(command_buffer, &entities[i], &cam_frustum,
-                              pipelineLayout, material_resources);
+    if (globalScene.entities[i].parent == NULL) {
+      render_entity_recursive(command_buffer, &globalScene.entities[i],
+                              &cam_frustum, pipelineLayout,
+                              material_resources.resources);
     }
   }
-  printf("%d\n", renderer_object);
 
   vkCmdEndRenderPass(command_buffer);
   if (vkEndCommandBuffer(command_buffer) != VK_SUCCESS) {
@@ -1282,7 +1215,8 @@ inline internal void create_material_descriptor_set(AssetStore *store,
   };
 
   VkResult res = vkAllocateDescriptorSets(
-      device, &allocInfo, &material_resources[mat_index].descriptor_set);
+      device, &allocInfo,
+      &material_resources.resources[mat_index].descriptor_set);
 
   GPUMaterial gpu_mat = {0};
   glm_vec4_copy((vec4){asset_mat->Ka[0], asset_mat->Ka[1], asset_mat->Ka[2],
@@ -1295,17 +1229,17 @@ inline internal void create_material_descriptor_set(AssetStore *store,
                        asset_mat->Ns},
                 gpu_mat.specular);
 
-  create_buffer_with_data(sizeof(GPUMaterial),
-                          VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-                          VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-                              VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-                          &gpu_mat, &material_resources[mat_index].buffer,
-                          &material_resources[mat_index].memory);
+  create_buffer_with_data(
+      sizeof(GPUMaterial), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+      VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+          VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+      &gpu_mat, &material_resources.resources[mat_index].buffer,
+      &material_resources.resources[mat_index].memory);
 
-  VkDescriptorBufferInfo bufferInfo = {.buffer =
-                                           material_resources[mat_index].buffer,
-                                       .offset = 0,
-                                       .range  = sizeof(GPUMaterial)};
+  VkDescriptorBufferInfo bufferInfo = {
+      .buffer = material_resources.resources[mat_index].buffer,
+      .offset = 0,
+      .range  = sizeof(GPUMaterial)};
 
   VkDescriptorImageInfo imageInfo = {
       .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
@@ -1316,7 +1250,7 @@ inline internal void create_material_descriptor_set(AssetStore *store,
 
   descriptorWrites[0] = (VkWriteDescriptorSet){
       .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-      .dstSet          = material_resources[mat_index].descriptor_set,
+      .dstSet          = material_resources.resources[mat_index].descriptor_set,
       .dstBinding      = 0,
       .descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
       .descriptorCount = 1,
@@ -1324,7 +1258,7 @@ inline internal void create_material_descriptor_set(AssetStore *store,
 
   descriptorWrites[1] = (VkWriteDescriptorSet){
       .sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-      .dstSet          = material_resources[mat_index].descriptor_set,
+      .dstSet          = material_resources.resources[mat_index].descriptor_set,
       .dstBinding      = 1,
       .descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
       .descriptorCount = 1,
@@ -1402,12 +1336,12 @@ inline internal void update_uniform_buffer(u32 currentFrame) {
 inline internal void create_descriptor_pools(void) {
   VkDescriptorPoolSize uniform_pool_size = {
       .type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-      .descriptorCount = (u32)MAX_FRAMES_IN_FLIGHT + MAX_MATERIALS,
+      .descriptorCount = (u32)MAX_FRAMES_IN_FLIGHT + material_resources.count,
   };
 
   VkDescriptorPoolSize combined_image_sampler_pool_size = {
       .type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-      .descriptorCount = 100,
+      .descriptorCount = material_resources.count,
   };
 
   VkDescriptorPoolSize pool_sizes[2] = {uniform_pool_size,
@@ -1417,7 +1351,7 @@ inline internal void create_descriptor_pools(void) {
       .sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
       .poolSizeCount = 2,
       .pPoolSizes    = pool_sizes,
-      .maxSets       = MAX_FRAMES_IN_FLIGHT + MAX_MATERIALS,
+      .maxSets       = MAX_FRAMES_IN_FLIGHT + material_resources.count,
   };
 
   if (vkCreateDescriptorPool(device, &pool_ci, NULL, &descriptorPool) !=
@@ -1853,4 +1787,217 @@ internal void load_mesh(AssetStore *asset_store, String key, Entity *entity) {
   vertices.count += vertex_cursor;
 
   arena_release_scratch(&scratch_arena);
+}
+
+internal void load_asset_for_entity(Entity *entity, String asset_name,
+                                    char *obj_path, char *texture_path,
+                                    u32 material_index) {
+  if (texture_path) {
+    load_texture_file(&globalAssetStore, asset_name, texture_path);
+  }
+
+  load_obj_file(&globalAssetStore, asset_name, obj_path);
+  load_mesh(&globalAssetStore, asset_name, entity);
+
+  HashMapGetResult mat_res =
+      hash_map_get_str(&globalAssetStore.materials, asset_name);
+
+  if (mat_res.found) {
+    Material *mat = (Material *)mat_res.res.vval;
+    create_material_descriptor_set(&globalAssetStore, material_index, mat,
+                                   asset_name);
+    entity->material_index = material_index;
+  } else {
+    printf("Material not found. Using default fallback.\n");
+
+    Material default_mat = {0};
+    glm_vec3_copy((vec3){0.1f, 0.1f, 0.1f}, default_mat.Ka);
+    glm_vec3_copy((vec3){0.8f, 0.8f, 0.8f}, default_mat.Kd);
+    glm_vec3_copy((vec3){0.2f, 0.2f, 0.2f}, default_mat.Ks);
+    default_mat.Ns = 32.0f;
+    default_mat.d  = 1.0f;
+
+    create_material_descriptor_set(&globalAssetStore, material_index,
+                                   &default_mat, asset_name);
+    entity->material_index = material_index;
+  }
+}
+
+void scene_load_resources(Scene *scene, Arena *arena) {
+  assert(scene && scene->entity_count != 0);
+
+  cleanup_scene_gpu_resources();
+
+  arena_clear(vertices.allocator);
+  arena_clear(indices.allocator);
+  arena_clear(arena);
+
+  vertices.count = 0;
+  vertices.verts = NULL;
+
+  indices.count   = 0;
+  indices.indices = NULL;
+
+  u32 count = (u32)scene->entity_count;
+
+  material_resources = (MaterialResources){
+      .count     = count,
+      .resources = arena_push_array(arena, MaterialResource, count),
+  };
+
+  create_descriptor_pools();
+
+  textureImages = (TextureImages){
+      .count         = count,
+      .images        = arena_push_array(arena, VkImage, count),
+      .current_index = 0,
+  };
+
+  textureImageViews = (ImageViews){
+      .count = count,
+      .views = arena_push_array(arena, VkImageView, count),
+  };
+
+  textureImageMemories = (DeviceMemories){
+      .count          = count,
+      .deviceMemories = arena_push_array(arena, VkDeviceMemory, count),
+  };
+
+  for (u32 i = 0; i < count; ++i) {
+    Entity *e = &scene->entities[i];
+
+    if (e->texture_path != NULL) {
+      load_texture_file(&globalAssetStore, e->asset_id, e->texture_path);
+    }
+
+    if (e->mesh_path != NULL) {
+      load_obj_file(&globalAssetStore, e->asset_id, e->mesh_path);
+
+      load_mesh(&globalAssetStore, e->asset_id, e);
+    }
+
+    HashMapGetResult mat_res =
+        hash_map_get_str(&globalAssetStore.materials, e->asset_id);
+
+    if (mat_res.found) {
+      Material *mat = (Material *)mat_res.res.vval;
+      create_material_descriptor_set(&globalAssetStore, i, mat, e->asset_id);
+      e->material_index = i;
+    } else {
+      printf("Material '%.*s' not found. Using default.\n",
+             STR_FMT(e->asset_id));
+
+      Material default_mat = {0};
+      glm_vec3_copy((vec3){1.0f, 1.0f, 1.0f}, default_mat.Kd);
+      glm_vec3_copy((vec3){0.1f, 0.1f, 0.1f}, default_mat.Ka);
+      default_mat.d  = 1.0f;
+      default_mat.Ns = 32.0f;
+
+      create_material_descriptor_set(&globalAssetStore, i, &default_mat,
+                                     e->asset_id);
+      e->material_index = i;
+    }
+  }
+
+  for (u32 i = 0; i < count; ++i) {
+    Entity *child  = &scene->entities[i];
+    Entity *parent = child->parent;
+
+    if (parent != NULL) {
+      if (parent->first_child == NULL) {
+        parent->first_child = child;
+      } else {
+        Entity *sibling = parent->first_child;
+        while (sibling->next_sibling != NULL) {
+          sibling = sibling->next_sibling;
+        }
+        sibling->next_sibling = child;
+      }
+    }
+  }
+
+  for (u32 i = 0; i < count; ++i) {
+    Entity *e = &scene->entities[i];
+    if (e->parent == NULL) {
+      _entity_update_matrix(e);
+    }
+  }
+
+  create_depth_resources();
+  create_framebuffers();
+  create_vertex_buffer();
+  create_index_buffer();
+  create_frame_descriptor_sets();
+}
+
+internal void cleanup_scene_gpu_resources(void) {
+  if (device != VK_NULL_HANDLE) {
+    vkDeviceWaitIdle(device);
+  }
+
+  if (swapChainFramebuffers.fbs) {
+    for (u32 i = 0; i < swapChainFramebuffers.count; ++i) {
+      vkDestroyFramebuffer(device, swapChainFramebuffers.fbs[i], NULL);
+    }
+    swapChainFramebuffers.count = 0;
+    swapChainFramebuffers.fbs   = NULL;
+  }
+
+  if (depthImageView) {
+    vkDestroyImageView(device, depthImageView, NULL);
+    depthImageView = VK_NULL_HANDLE;
+  }
+  if (depthImage) {
+    vkDestroyImage(device, depthImage, NULL);
+    depthImage = VK_NULL_HANDLE;
+  }
+  if (depthImageMemory) {
+    vkFreeMemory(device, depthImageMemory, NULL);
+    depthImageMemory = VK_NULL_HANDLE;
+  }
+
+  if (textureImages.images) {
+    for (u32 i = 0; i < textureImages.count; ++i) {
+      if (textureImages.images[i]) {
+        vkDestroyImage(device, textureImages.images[i], NULL);
+      }
+      if (textureImageMemories.deviceMemories[i]) {
+        vkFreeMemory(device, textureImageMemories.deviceMemories[i], NULL);
+      }
+      if (textureImageViews.views[i]) {
+        vkDestroyImageView(device, textureImageViews.views[i], NULL);
+      }
+    }
+    textureImages.count = 0;
+  }
+
+  if (material_resources.resources) {
+    for (u32 i = 0; i < material_resources.count; ++i) {
+      vkDestroyBuffer(device, material_resources.resources[i].buffer, NULL);
+      vkFreeMemory(device, material_resources.resources[i].memory, NULL);
+    }
+    material_resources.count = 0;
+  }
+
+  if (vertexBuffer) {
+    vkDestroyBuffer(device, vertexBuffer, NULL);
+    vertexBuffer = VK_NULL_HANDLE;
+  }
+  if (vertexBufferMemory) {
+    vkFreeMemory(device, vertexBufferMemory, NULL);
+    vertexBufferMemory = VK_NULL_HANDLE;
+  }
+  if (indexBuffer) {
+    vkDestroyBuffer(device, indexBuffer, NULL);
+    indexBuffer = VK_NULL_HANDLE;
+  }
+  if (indexBufferMemory) {
+    vkFreeMemory(device, indexBufferMemory, NULL);
+    indexBufferMemory = VK_NULL_HANDLE;
+  }
+
+  if (descriptorPool) {
+    vkDestroyDescriptorPool(device, descriptorPool, NULL);
+    descriptorPool = VK_NULL_HANDLE;
+  }
 }
