@@ -91,31 +91,6 @@ internal void process_input(f64 dt) {
       entity_translate(&globalScene.entities[0],
                        (vec3){0.0f, -1.0f * dt, 0.0f});
     }
-    if (TAPPED_KEY(i, MENG_KEY_F)) {
-      // SCENE 2
-      ArenaTemp scratch_arena = arena_get_scratch(NULL, 0);
-      globalScene.entity_count = 2;
-      globalScene.entities     = arena_push_array(meng_vk_arena, Entity, 2);
-
-      globalScene.entities[1].asset_id = STR_LIT("kowalski");
-      globalScene.entities[1].mesh_path =
-          "src/asset_store/assets/models/kowalski.obj";
-      globalScene.entities[1].texture_path = NULL;
-      entity_init(&globalScene.entities[1], (vec3){0, -0.4, 1.5},
-                  (vec3){0, 180, 0}, (vec3){1, 1, 1});
-
-      globalScene.entities[0].asset_id = STR_LIT("viking_room");
-      globalScene.entities[0].mesh_path =
-          "src/asset_store/assets/models/viking_room.obj";
-      globalScene.entities[0].texture_path =
-          "src/asset_store/assets/models/viking_room.png";
-      entity_init(&globalScene.entities[0], (vec3){0, -0.4, 3.5},
-                  (vec3){-90, 0, 0}, (vec3){1, 1, 1});
-
-      globalScene.entities[1].parent = &globalScene.entities[0];
-
-      scene_load_resources(&globalScene, scene_arena);
-    }
 
     if (camera_mode && PRESSED_KEY(i, MENG_KEY_D)) {
       camera_move_fps(&globalCamera, (vec3){1.0f, 0.0f, 0.0f}, 1.0f * dt);

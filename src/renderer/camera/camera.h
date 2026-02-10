@@ -13,8 +13,7 @@ struct Camera {
   mat4 projection_matrix;
   mat4 view_matrix;
   mat4 view_proj;
-
-  vec3 position;
+vec3 position;
   vec3 front;
   vec3 up;
   vec3 right;
@@ -47,6 +46,7 @@ internal void camera_init(Camera *camera, enum CameraProjectionType type,
 
 internal Frustum camera_extract_frustum(Camera *camera);
 inline internal void _camera_update_view_proj(Camera *camera);
+
 
 global_variable Camera globalCamera;
 

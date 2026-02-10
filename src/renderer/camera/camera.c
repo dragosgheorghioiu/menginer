@@ -216,3 +216,4 @@ inline internal void _camera_update_view_proj(Camera *camera) {
   glm_mat4_mul(camera->projection_matrix, camera->view_matrix,
                camera->view_proj);
 }
+

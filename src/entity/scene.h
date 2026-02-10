@@ -22,6 +22,8 @@ struct Scene {
 internal void scene_init(Scene *scene, Entity *entities, u64 entity_count,
                          Camera *camera, LightSource *light_source);
 
+internal void scene_load_level(Arena *arena, const char *file_path, f32 aspect);
+
 global_variable Scene globalScene;
 
 #endif // MENG_SCENE_

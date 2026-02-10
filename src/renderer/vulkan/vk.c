@@ -138,39 +138,7 @@ void setup_renderer(void) {
 
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
 
-  camera_init(&globalCamera, PERSPECTIVE, aspect);
-
-  glm_mat4_copy(globalCamera.projection_matrix, ubo.proj);
-  glm_mat4_copy(globalCamera.view_matrix, ubo.view);
-
-  globalScene.entity_count = 3;
-  globalScene.entities     = arena_push_array(meng_vk_arena, Entity, 3);
-
-  globalScene.entities[0].asset_id = STR_LIT("kowalski");
-  globalScene.entities[0].mesh_path =
-      "src/asset_store/assets/models/kowalski.obj";
-  globalScene.entities[0].texture_path = NULL;
-  entity_init(&globalScene.entities[0], (vec3){0, -1.0, 1.5}, (vec3){0, 180, 0},
-              (vec3){1, 1, 1});
-
-  globalScene.entities[1].asset_id = STR_LIT("viking_room");
-  globalScene.entities[1].mesh_path =
-      "src/asset_store/assets/models/viking_room.obj";
-  globalScene.entities[1].texture_path =
-      "src/asset_store/assets/models/viking_room.png";
-  entity_init(&globalScene.entities[1], (vec3){0, -0.4, 3.5}, (vec3){-90, 0, 0},
-              (vec3){1, 1, 1});
-
-  globalScene.entities[1].parent = &globalScene.entities[0];
-
-  globalScene.entities[2].asset_id  = STR_LIT("meng_cylinder");
-  globalScene.entities[2].mesh_path = NULL;
-  globalScene.entities[2].texture_path =
-      "src/asset_store/assets/models/viking_room.png";
-
-  entity_init(&globalScene.entities[2], (vec3){0, -0.4, 1.5},
-              (vec3){0.0f, 45.0f, 0.0f}, (vec3){1.0f, 1.0f, 1.0f});
-
+  scene_load_level(scene_arena, "example_scene.scene", aspect);
   scene_load_resources(&globalScene, scene_arena);
 }
 
