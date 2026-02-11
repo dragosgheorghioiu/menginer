@@ -21,6 +21,7 @@ struct SceneEntity {
   b32 has_mesh;
   b32 has_texture;
   b32 has_parent;
+  String script_path;
 };
 
 typedef struct SceneFile SceneFile;

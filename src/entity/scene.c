@@ -73,6 +73,9 @@ internal void scene_load_level(Arena *arena, const char *file_path,
     dest->first_child  = NULL;
     dest->next_sibling = NULL;
 
+    dest->script_path = str_to_cstr(arena, source->script_path);
+    dest->script_ref  = LUA_NOREF;
+
     entity_init(dest, source->position, source->rotation, source->scale);
   }
 

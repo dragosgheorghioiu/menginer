@@ -4,6 +4,10 @@
 #ifndef ENTITY_H
 #define ENTITY_H
 
+#include "lua.h"
+#include "lauxlib.h"
+#include "lualib.h"
+
 typedef struct Entity Entity;
 struct Entity {
   mat4 model;
@@ -29,6 +33,9 @@ struct Entity {
   String asset_id;
   char *mesh_path;
   char *texture_path;
+
+  char *script_path;
+  int script_ref;
 };
 
 internal void entity_init(Entity *entity, vec3 position, vec3 rotation,
@@ -37,7 +44,6 @@ internal void entity_init(Entity *entity, vec3 position, vec3 rotation,
 internal void entity_translate(Entity *entity, vec3 velocity);
 internal void entity_rotate(Entity *entity, vec3 delta_rotation);
 internal void entity_scale(Entity *entity, vec3 scale_factor);
-internal void entity_set_position(Entity *entity, vec3 position);
 
 internal void entity_add_child(Entity *parent, Entity *child);
 internal void entity_remove_parent(Entity *child);

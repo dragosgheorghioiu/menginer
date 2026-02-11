@@ -1847,6 +1847,10 @@ void scene_load_resources(Scene *scene, Arena *arena) {
       load_obj_file(&globalAssetStore, e->asset_id, e->mesh_path);
     }
 
+    if (e->script_path != NULL) {
+        entity_attach_script(e, e->script_path);
+    }
+
     load_mesh(&globalAssetStore, e->asset_id, e);
 
     HashMapGetResult mat_res =

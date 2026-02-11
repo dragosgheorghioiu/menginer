@@ -1,3 +1,4 @@
+
 #include "utils/os.c"
 #define STB_IMAGE_IMPLEMENTATION
 #include "third_party/stb/stb_image.h"
@@ -17,10 +18,15 @@
 #undef XXH_INLINE_ALL
 #undef XXH_STATIC_LINKING_ONLY
 
+#include "lauxlib.h"
+#include "lua.h"
+#include "lualib.h"
+
 #include "asset_store/asset_store.h"
 #include "entity/entity.h"
 #include "entity/scene.h"
 #include "entity/scene_parser.h"
+#include "entity/script_engine.h"
 #include "renderer/camera/camera.h"
 #include "renderer/renderer.h"
 #include "renderer/vertex/vertex.h"
@@ -37,6 +43,7 @@
 #include "entity/entity.c"
 #include "entity/scene.c"
 #include "entity/scene_parser.c"
+#include "entity/script_engine.c"
 #include "renderer/camera/camera.c"
 #include "renderer/renderer.c"
 #include "renderer/vertex/vertex.c"
@@ -58,6 +65,7 @@ int main(void) {
 
   f64 last_frame_time = (f64)precision_timer;
 
+  script_init();
   setup_window();
   setup_global_shader_compiler();
   setup_renderer();
@@ -66,14 +74,18 @@ int main(void) {
     u64 curr_frame_time = os_now_microseconds();
     u64 dt_us           = curr_frame_time - last_frame_time;
     last_frame_time     = curr_frame_time;
-    f64 dt = (f64)dt_us / 1000000.0;
+    f64 dt              = (f64)dt_us / 1000000.0;
 
     process_input(dt);
+    for (u32 i = 0; i < globalScene.entity_count; ++i) {
+      script_update_entity(&globalScene.entities[i], dt);
+    }
     // TODO: later when working on engine stuff
     // update();
     draw_frame();
   }
 
+  script_cleanup();
   cleanup_renderer();
   cleanup_global_shader_compiler();
   cleanup_window();

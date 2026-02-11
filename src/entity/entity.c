@@ -56,9 +56,9 @@ inline internal void _entity_update_matrix(Entity *entity) {
   Entity *child = entity->first_child;
   while (child != NULL) {
     _entity_update_matrix(child);
-    
+
     _aabb_expand(&entity->world_aabb, &child->world_aabb);
-    
+
     child = child->next_sibling;
   }
 }
@@ -104,19 +104,21 @@ internal void entity_remove_parent(Entity *child) {
 }
 
 internal void entity_add_child(Entity *parent, Entity *child) {
-  if (child->parent == parent) return;
-  if (child == parent) return;
+  if (child->parent == parent)
+    return;
+  if (child == parent)
+    return;
 
   if (child->parent) {
     entity_remove_parent(child);
   }
 
-  child->parent        = parent;
+  child->parent       = parent;
   child->next_sibling = parent->first_child;
   parent->first_child = child;
 
   _entity_update_matrix(child);
-    
+
   _entity_update_aabb_upwards(parent);
 }
 

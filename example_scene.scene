@@ -4,6 +4,7 @@ entity {
   position: 0 -1.0 1.5
   rotation: 0 180 0
   scale: 1 1 1
+  script: src/asset_store/assets/scripts/test.lua
 }
 
 entity {

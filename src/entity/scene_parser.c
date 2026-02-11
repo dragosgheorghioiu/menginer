@@ -49,6 +49,8 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
   String yaw_key   = STR_LIT("yaw:");
   String pitch_key = STR_LIT("pitch:");
 
+  String script_key = STR_LIT("script:");
+
   String open_brace  = STR_LIT("{");
   String close_brace = STR_LIT("}");
 
@@ -226,6 +228,9 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
         for (u32 i = 0; i < 3; ++i) {
           curr_entity->scale[i] = str_to_f32(words.strs[i + 1]);
         }
+      } else if (str_eq(words.strs[0], script_key)) {
+        assert(words.count >= 2);
+        curr_entity->script_path = str_cp(allocator, words.strs[1]);
       } else if (str_eq(words.strs[0], parent_key)) {
         assert(words.count >= 2);
 
