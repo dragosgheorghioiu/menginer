@@ -4,7 +4,6 @@ entity {
   position: 0 -1.0 1.5
   rotation: 0 180 0
   scale: 1 1 1
-  bounds: 2.0 2.0 2.0
 }
 
 entity {
@@ -19,7 +18,6 @@ entity {
 
 entity {
   asset_id: meng_cube
-  texture: src/asset_store/assets/models/viking_room.png
   position: 0 0 0
   rotation: 0.0 0.0 0.0
   scale: 0.5 0.5 0.5

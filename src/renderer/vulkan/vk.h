@@ -9,7 +9,6 @@
 
 #include "../../renderer/vertex/vertex.h"
 
-// TODO: these should stay in their own file
 #include "../../entity/entity.h"
 typedef struct Entities Entities;
 struct Entities {
@@ -17,6 +16,12 @@ struct Entities {
   u64 count;
 };
 global_variable Entities entities;
+
+global_variable struct {
+    VkImage image;
+    VkDeviceMemory memory;
+    VkImageView view;
+} defaultTexture;
 
 // validation layers
 #ifdef _MENG_DEBUG_MODE

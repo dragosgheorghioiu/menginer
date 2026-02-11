@@ -273,6 +273,11 @@ void cleanup_renderer(void) {
     vkFreeMemory(device, textureImageMemories.deviceMemories[i], NULL);
     vkDestroyImageView(device, textureImageViews.views[i], NULL);
   }
+
+  vkDestroyImage(device, defaultTexture.image, NULL);
+  vkFreeMemory(device, defaultTexture.memory, NULL);
+  vkDestroyImageView(device, defaultTexture.view, NULL);
+
   for (u32 i = 0; i < material_resources.count; ++i) {
     vkDestroyBuffer(device, material_resources.resources[i].buffer, NULL);
     vkFreeMemory(device, material_resources.resources[i].memory, NULL);
@@ -1371,11 +1376,29 @@ inline internal void create_frame_descriptor_sets(void) {
 }
 
 u32 create_texture_from_asset(AssetStore *asset_store, String key) {
-  HashMapGetResult hmg_res = hash_map_get_str(&asset_store->textures, key);
-  assert(hmg_res.found);
 
-  Texture *texture = (Texture *)hmg_res.res.vval;
-  u64 image_size   = texture->width * texture->height * STBI_rgb_alpha;
+  b32 valid_key            = (key.str != NULL && key.size > 0);
+  HashMapGetResult hmg_res = {0};
+  if (valid_key) {
+    hmg_res = hash_map_get_str(&asset_store->textures, key);
+  }
+  u32 width, height;
+  u8 *pixels;
+
+  static u8 default_white[4] = {255, 255, 255, 255};
+
+  if (hmg_res.found) {
+    Texture *texture = (Texture *)hmg_res.res.vval;
+    width            = texture->width;
+    height           = texture->height;
+    pixels           = texture->pixels;
+  } else {
+    width  = 1;
+    height = 1;
+    pixels = default_white;
+  }
+
+  u64 image_size = width * height * 4;
 
   VkBuffer staging_buffer              = {0};
   VkDeviceMemory staging_buffer_memory = {0};
@@ -1387,11 +1410,11 @@ u32 create_texture_from_asset(AssetStore *asset_store, String key) {
 
   void *data = 0;
   vkMapMemory(device, staging_buffer_memory, 0, image_size, 0, &data);
-  memcpy(data, texture->pixels, image_size);
+  memcpy(data, pixels, image_size);
   vkUnmapMemory(device, staging_buffer_memory);
 
   create_image(
-      texture->width, texture->height, VK_FORMAT_R8G8B8A8_SRGB,
+      width, height, VK_FORMAT_R8G8B8A8_SRGB,
       VK_IMAGE_TILING_OPTIMAL,
       VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
       VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
@@ -1420,7 +1443,7 @@ u32 create_texture_from_asset(AssetStore *asset_store, String key) {
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
   copy_buffer_image(&cb, staging_buffer,
                     textureImages.images[textureImages.current_index],
-                    texture->width, texture->height);
+                    width, height);
   transition_image_layout(
       &cb, textureImages.images[textureImages.current_index],
       VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
@@ -1842,7 +1865,6 @@ void scene_load_resources(Scene *scene, Arena *arena) {
     if (e->texture_path != NULL) {
       load_texture_file(&globalAssetStore, e->asset_id, e->texture_path);
     }
-
     if (e->mesh_path != NULL) {
       load_obj_file(&globalAssetStore, e->asset_id, e->mesh_path);
     }
