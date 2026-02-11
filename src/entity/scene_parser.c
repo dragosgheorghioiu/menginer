@@ -272,12 +272,12 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
             curr_entity->parent_index = p_index;
             curr_entity->has_parent   = 1;
           } else {
-            printf("Warning: Entity %llu cannot be its own parent.\n",
+            printf("Warning: Entity %lu cannot be its own parent.\n",
                    entity_offset);
           }
         } else {
-          printf("Warning: Parent index %lld is out of bounds (Entity count: "
-                 "%llu)\n",
+          printf("Warning: Parent index %ld is out of bounds (Entity count: "
+                 "%lu)\n",
                  p_index, parsed_scene->entity_count);
         }
       }

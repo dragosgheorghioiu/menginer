@@ -12,3 +12,4 @@ massif*
 .idea
 mengine.sublime-project
 mengine.sublime-workspace
+src/third_party/lua-5.5.0/build/
