@@ -1,4 +1,3 @@
-
 #include "utils/os.c"
 #define STB_IMAGE_IMPLEMENTATION
 #include "third_party/stb/stb_image.h"
@@ -26,6 +25,7 @@
 #include "entity/entity.h"
 #include "entity/scene.h"
 #include "entity/scene_parser.h"
+#include "physics/physics.h"
 #include "entity/script_engine.h"
 #include "renderer/camera/camera.h"
 #include "renderer/renderer.h"
@@ -43,6 +43,7 @@
 #include "entity/entity.c"
 #include "entity/scene.c"
 #include "entity/scene_parser.c"
+#include "physics/physics.c"
 #include "entity/script_engine.c"
 #include "renderer/camera/camera.c"
 #include "renderer/renderer.c"

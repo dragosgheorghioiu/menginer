@@ -22,6 +22,10 @@ struct SceneEntity {
   b32 has_texture;
   b32 has_parent;
   String script_path;
+  b32 is_static;
+  b32 is_trigger;
+  vec3 custom_bounds_size;
+  b32 has_custom_bounds;
 };
 
 typedef struct SceneFile SceneFile;

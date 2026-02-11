@@ -69,6 +69,18 @@ internal void scene_load_level(Arena *arena, const char *file_path,
     dest->texture_path =
         source->has_texture ? str_to_cstr(arena, source->texture_path) : NULL;
 
+    dest->is_static         = source->is_static;
+    dest->is_trigger        = source->is_trigger;
+
+    dest->has_custom_bounds = source->has_custom_bounds;
+    if (dest->has_custom_bounds) {
+        vec3 half_size;
+        glm_vec3_scale(source->custom_bounds_size, 0.5f, half_size);
+
+        glm_vec3_negate_to(half_size, dest->local_aabb.min);
+        glm_vec3_copy(half_size, dest->local_aabb.max);
+    }
+
     dest->parent       = NULL;
     dest->first_child  = NULL;
     dest->next_sibling = NULL;

@@ -4,8 +4,8 @@
 #ifndef ENTITY_H
 #define ENTITY_H
 
-#include "lua.h"
 #include "lauxlib.h"
+#include "lua.h"
 #include "lualib.h"
 
 typedef struct Entity Entity;
@@ -29,6 +29,7 @@ struct Entity {
   AABB local_aabb;
   AABB world_aabb;
   b32 visible;
+  b32 has_custom_bounds;
 
   String asset_id;
   char *mesh_path;
@@ -36,6 +37,10 @@ struct Entity {
 
   char *script_path;
   int script_ref;
+
+  b32 is_static;
+  b32 is_trigger;
+
 };
 
 internal void entity_init(Entity *entity, vec3 position, vec3 rotation,

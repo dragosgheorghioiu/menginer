@@ -4,7 +4,7 @@
 
 lua_State *L;
 
-int l_GetPosition(lua_State *L) {
+internal i32 l_GetPosition(lua_State *L) {
   Entity *e = (Entity *)lua_touserdata(L, 1);
 
   if (e) {
@@ -16,8 +16,8 @@ int l_GetPosition(lua_State *L) {
   return 0;
 }
 
-int l_IsKeyDown(lua_State *L) {
-  int key = (int)lua_tointeger(L, 1);
+internal i32 l_IsKeyDown(lua_State *L) {
+  i32 key = (i32)lua_tointeger(L, 1);
 
   if (key >= 0 && key < MENG_KEY_COUNT) {
     lua_pushboolean(L, newInput[key].is_down);
@@ -26,6 +26,50 @@ int l_IsKeyDown(lua_State *L) {
   }
 
   return 1;
+}
+
+internal i32 l_CheckCollision(lua_State *L) {
+  Entity *me = (Entity *)lua_touserdata(L, 1);
+
+  if (!me) {
+    lua_pushboolean(L, 0);
+    return 1;
+  }
+
+  for (u32 i = 0; i < globalScene.entity_count; ++i) {
+    Entity *other = &globalScene.entities[i];
+
+    if (me == other)
+      continue;
+
+    if (physics_check_aabb(me->world_aabb, other->world_aabb)) {
+      lua_pushboolean(L, 1);
+
+      lua_pushlightuserdata(L, other);
+      return 2;
+    }
+  }
+
+  lua_pushboolean(L, 0);
+  return 1;
+}
+
+int l_ResolveCollision(lua_State *L) {
+  Entity *a = (Entity *)lua_touserdata(L, 1);
+  Entity *b = (Entity *)lua_touserdata(L, 2);
+
+  if (a && b) {
+    if (a->is_static) return 0;
+    if (b->is_trigger) return 0;
+
+    vec3 push;
+    physics_get_penetration(push, a->world_aabb, b->world_aabb);
+
+    glm_vec3_add(a->position, push, a->position);
+
+    _entity_update_matrix(a);
+  }
+  return 0;
 }
 
 internal void register_lua_keys(lua_State *L) {
@@ -233,6 +277,12 @@ void script_init(void) {
 
   lua_pushcfunction(L, l_EntityScale);
   lua_setfield(L, -2, "scale");
+
+  lua_pushcfunction(L, l_CheckCollision);
+  lua_setfield(L, -2, "check_collision");
+
+  lua_pushcfunction(L, l_ResolveCollision);
+  lua_setfield(L, -2, "resolve_collision");
 
   lua_pushcfunction(L, l_EntitySetScale);
   lua_setfield(L, -2, "set_scale");

@@ -1848,10 +1848,16 @@ void scene_load_resources(Scene *scene, Arena *arena) {
     }
 
     if (e->script_path != NULL) {
-        entity_attach_script(e, e->script_path);
+      entity_attach_script(e, e->script_path);
     }
 
+    AABB desired_aabb = e->local_aabb;
+
     load_mesh(&globalAssetStore, e->asset_id, e);
+
+    if (e->has_custom_bounds) {
+      e->local_aabb = desired_aabb;
+    }
 
     HashMapGetResult mat_res =
         hash_map_get_str(&globalAssetStore.materials, e->asset_id);

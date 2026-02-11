@@ -138,21 +138,16 @@ case "$(uname -s)" in
       exit 1
 esac
 
-# 1. Check/Build GLFW
 GLFW_LIB="$GLFW_DIR/build/src/libglfw3.a"
 [[ -f "$GLFW_LIB" ]] || build_glfw
 
-# 2. Check/Build Lua
 LUA_LIB="$LUA_DIR/build/liblua.a"
 [[ -f "$LUA_LIB" ]] || build_lua
 
-# 3. Check/Build Shaderc
-# We check the build dir, not the destination bin dir, to decide if we need to rebuild
 SHADERC_DYN_LIB_BUILD="$SHADERC_DIR/build/libshaderc/$SHADERC_DYN_LIB"
 if [[ ! -f "$SHADERC_DYN_LIB_BUILD" ]]; then 
     build_shaderc
 else
-    # Ensure the lib is in the bin folder even if we didn't rebuild
     cp "$SHADERC_DYN_LIB_BUILD" "$MENG_BUILD_DIR"
 fi
 
@@ -184,7 +179,6 @@ esac
 # -------------------------
 echo "Compiling Engine..."
 
-# Note: LUA_LIB is added before LDFLAGS
 clang $CFLAGS src/main.c \
   $SHADERC_DYN_LIB_BUILD \
   $GLFW_LIB \

@@ -41,6 +41,9 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
   String rotation_key = STR_LIT("rotation:");
   String scale_key    = STR_LIT("scale:");
   String parent_key   = STR_LIT("parent:");
+  String bounds_key   = STR_LIT("bounds:");
+  String static_key   = STR_LIT("static:");
+  String trigger_key  = STR_LIT("trigger:");
 
   String light_keyword = STR_LIT("light");
   String pos_key_short = STR_LIT("pos:");
@@ -50,6 +53,9 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
   String pitch_key = STR_LIT("pitch:");
 
   String script_key = STR_LIT("script:");
+
+  String true_val     = STR_LIT("true");
+  String true_num_val = STR_LIT("1");
 
   String open_brace  = STR_LIT("{");
   String close_brace = STR_LIT("}");
@@ -213,6 +219,22 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
         assert(words.count >= 2);
         curr_entity->texture_path = str_cp(allocator, words.strs[1]);
         curr_entity->has_texture  = 1;
+      } else if (str_eq(words.strs[0], static_key)) {
+        assert(words.count >= 2);
+        if (str_eq(words.strs[1], true_val) ||
+            str_eq(words.strs[1], true_num_val)) {
+          curr_entity->is_static = 1;
+        } else {
+          curr_entity->is_static = 0;
+        }
+      } else if (str_eq(words.strs[0], trigger_key)) {
+        assert(words.count >= 2);
+        if (str_eq(words.strs[1], true_val) ||
+            str_eq(words.strs[1], true_num_val)) {
+          curr_entity->is_trigger = 1;
+        } else {
+          curr_entity->is_trigger = 0;
+        }
       } else if (str_eq(words.strs[0], position_key)) {
         assert(words.count >= 4);
         for (u32 i = 0; i < 3; ++i) {
@@ -228,6 +250,15 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
         for (u32 i = 0; i < 3; ++i) {
           curr_entity->scale[i] = str_to_f32(words.strs[i + 1]);
         }
+      } else if (str_eq(words.strs[0], bounds_key)) {
+        assert(words.count >= 4);
+        SceneEntity *curr = &parsed_scene->entities[entity_offset];
+
+        curr->custom_bounds_size[0] = str_to_f32(words.strs[1]);
+        curr->custom_bounds_size[1] = str_to_f32(words.strs[2]);
+        curr->custom_bounds_size[2] = str_to_f32(words.strs[3]);
+
+        curr->has_custom_bounds = 1;
       } else if (str_eq(words.strs[0], script_key)) {
         assert(words.count >= 2);
         curr_entity->script_path = str_cp(allocator, words.strs[1]);
@@ -241,12 +272,12 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
             curr_entity->parent_index = p_index;
             curr_entity->has_parent   = 1;
           } else {
-            printf("Warning: Entity %lu cannot be its own parent.\n",
+            printf("Warning: Entity %llu cannot be its own parent.\n",
                    entity_offset);
           }
         } else {
-          printf("Warning: Parent index %ld is out of bounds (Entity count: "
-                 "%lu)\n",
+          printf("Warning: Parent index %lld is out of bounds (Entity count: "
+                 "%llu)\n",
                  p_index, parsed_scene->entity_count);
         }
       }

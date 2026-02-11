@@ -151,28 +151,29 @@ internal void entity_scale(Entity *entity, vec3 scale_factor) {
 }
 
 inline internal void _aabb_transform(AABB local, mat4 model, AABB *dest_world) {
-  vec3 center, extent;
-  glm_vec3_add(local.max, local.min, center);
-  glm_vec3_scale(center, 0.5f, center); // center = (min+max) * 0.5
+    vec3 center, extent;
+    glm_vec3_add(local.max, local.min, center);
+    glm_vec3_scale(center, 0.5f, center);
+    glm_vec3_sub(local.max, center, extent);
 
-  glm_vec3_sub(local.max, center, extent); // extent = max - center
+    vec3 world_center;
+    glm_mat4_mulv3(model, center, 1.0f, world_center);
 
-  vec3 world_center;
-  glm_mat4_mulv3(model, center, 1.0f, world_center);
+    vec3 world_extent = {0};
 
-  vec3 world_extent;
-  vec3 axis_x = {fabsf(model[0][0]), fabsf(model[0][1]), fabsf(model[0][2])};
-  vec3 axis_y = {fabsf(model[1][0]), fabsf(model[1][1]), fabsf(model[1][2])};
-  vec3 axis_z = {fabsf(model[2][0]), fabsf(model[2][1]), fabsf(model[2][2])};
+    for (int i = 0; i < 3; i++) {
+        
+        world_extent[0] += fabsf(model[i][0]) * extent[i];
+        world_extent[1] += fabsf(model[i][1]) * extent[i];
+        world_extent[2] += fabsf(model[i][2]) * extent[i];
+    }
 
-  world_extent[0] = glm_vec3_dot(extent, axis_x);
-  world_extent[1] = glm_vec3_dot(extent, axis_y);
-  world_extent[2] = glm_vec3_dot(extent, axis_z);
-
-  glm_vec3_sub(world_center, world_extent, dest_world->min);
-  glm_vec3_add(world_center, world_extent, dest_world->max);
+    glm_vec3_sub(world_center, world_extent, dest_world->min);
+    glm_vec3_add(world_center, world_extent, dest_world->max);
 }
 
 internal void entity_set_scale(Entity *entity, vec3 scale) {
   glm_vec3_copy(scale, entity->scale);
+
+  _entity_update_matrix(entity);
 }
