@@ -348,49 +348,72 @@ inline internal void load_material(AssetStore *asset_store, String key,
 }
 
 internal OBJModel mesh_gen_cube(Arena *arena, f32 size) {
-  OBJModel model = {0};
-  f32 h          = size * 0.5f;
+    OBJModel model = {0};
+    f32 h = size * 0.5f;
 
-  model.vertex_count        = 8;
-  model.normal_count        = 6;
-  model.texture_coord_count = 4;
-  model.face_count          = 6;
+    model.vertex_count        = 24;
+    model.normal_count        = 24;
+    model.texture_coord_count = 24;
+    model.face_count          = 6;
 
-  model.vertices = arena_push_array(arena, vec4, model.vertex_count);
-  model.normals  = arena_push_array(arena, vec3, model.normal_count);
-  model.texture_coords =
-      arena_push_array(arena, vec3, model.texture_coord_count);
-  model.faces = arena_push_array(arena, OBJFace, model.face_count);
+    model.vertices       = arena_push_array(arena, vec4, model.vertex_count);
+    model.normals        = arena_push_array(arena, vec3, model.normal_count);
+    model.texture_coords = arena_push_array(arena, vec3, model.texture_coord_count);
+    model.faces          = arena_push_array(arena, OBJFace, model.face_count);
 
-  vec4 verts[] = {{-h, -h, h, 1}, {h, -h, h, 1},   {h, h, h, 1},
-                  {-h, h, h, 1},  {-h, -h, -h, 1}, {h, -h, -h, 1},
-                  {h, h, -h, 1},  {-h, h, -h, 1}};
-  memcpy(model.vertices, verts, sizeof(verts));
+    vec4 p[8] = {
+        {-h, -h,  h, 1}, { h, -h,  h, 1}, { h,  h,  h, 1}, {-h,  h,  h, 1}, // Front Z+
+        {-h, -h, -h, 1}, { h, -h, -h, 1}, { h,  h, -h, 1}, {-h,  h, -h, 1}  // Back Z-
+    };
+    
+    vec3 n[6] = {
+        { 0,  0,  1}, // Front
+        { 0,  0, -1}, // Back
+        { 0,  1,  0}, // Top
+        { 0, -1,  0}, // Bottom
+        { 1,  0,  0}, // Right
+        {-1,  0,  0}  // Left
+    };
 
-  vec3 norms[] = {{0, 0, 1},  {0, 0, -1}, {0, 1, 0},
-                  {0, -1, 0}, {1, 0, 0},  {-1, 0, 0}};
-  memcpy(model.normals, norms, sizeof(norms));
+    vec3 uv[4] = {
+        {0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}
+    };
 
-  vec3 uvs[] = {{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}};
-  memcpy(model.texture_coords, uvs, sizeof(uvs));
+    u32 pos_indices[6][4] = {
+        {0, 1, 2, 3}, // Front
+        {5, 4, 7, 6}, // Back
+        {3, 2, 6, 7}, // Top
+        {0, 4, 5, 1}, // Bottom
+        {1, 5, 6, 2}, // Right
+        {4, 0, 3, 7}  // Left
+    };
 
-  u32 face_indices[6][4] = {{0, 1, 2, 3}, {5, 4, 7, 6}, {3, 2, 6, 7},
-                            {0, 4, 5, 1}, {1, 5, 6, 2}, {4, 0, 3, 7}};
+    u32 v_idx = 0; // Global vertex counter (0 to 23)
 
-  for (u64 i = 0; i < 6; ++i) {
-    model.faces[i].count = 4;
-    model.faces[i].verts = arena_push_array(arena, OBJFaceVert, 4);
-    for (u64 j = 0; j < 4; ++j) {
-      model.faces[i].verts[j].vertex_index  = face_indices[i][j];
-      model.faces[i].verts[j].normal_index  = i;
-      model.faces[i].verts[j].texture_index = j;
+    for (u32 face_i = 0; face_i < 6; ++face_i) {
+        
+        model.faces[face_i].count = 4;
+        model.faces[face_i].verts = arena_push_array(arena, OBJFaceVert, 4);
+
+        for (u32 vert_i = 0; vert_i < 4; ++vert_i) {
+            u32 corner_idx = pos_indices[face_i][vert_i];
+            glm_vec4_copy(p[corner_idx], model.vertices[v_idx]);
+
+            glm_vec3_copy(n[face_i], model.normals[v_idx]);
+
+            glm_vec3_copy(uv[vert_i], model.texture_coords[v_idx]);
+
+            model.faces[face_i].verts[vert_i].vertex_index  = v_idx;
+            model.faces[face_i].verts[vert_i].normal_index  = v_idx;
+            model.faces[face_i].verts[vert_i].texture_index = v_idx;
+
+            v_idx++;
+        }
     }
-  }
 
-  model.local_aabb = (AABB){{-h, -h, -h}, {h, h, h}};
-  return model;
+    model.local_aabb = (AABB){{-h, -h, -h}, {h, h, h}};
+    return model;
 }
-
 internal OBJModel mesh_gen_sphere(Arena *arena, f32 radius, u32 segments,
                                   u32 rings) {
   OBJModel model            = {0};

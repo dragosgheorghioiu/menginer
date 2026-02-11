@@ -19,7 +19,7 @@ entity {
 entity {
   asset_id: meng_cube
   position: 0 0 0
-  rotation: 0.0 0.0 0.0
+  rotation: 0.0 45.0 0.0
   scale: 0.5 0.5 0.5
   script: src/asset_store/assets/scripts/controller.lua
   # bounds: 2.0 2.0 2.0
@@ -36,7 +36,7 @@ camera {
 }
 
 light {
-  pos: 0.0 -0.4 0.0
+  pos: 0.0 2.0 0.0
   color: 1.0 1.0 1.0
 }
 

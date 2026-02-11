@@ -1414,8 +1414,7 @@ u32 create_texture_from_asset(AssetStore *asset_store, String key) {
   vkUnmapMemory(device, staging_buffer_memory);
 
   create_image(
-      width, height, VK_FORMAT_R8G8B8A8_SRGB,
-      VK_IMAGE_TILING_OPTIMAL,
+      width, height, VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_TILING_OPTIMAL,
       VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
       VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
       &textureImages.images[textureImages.current_index],
@@ -1442,8 +1441,8 @@ u32 create_texture_from_asset(AssetStore *asset_store, String key) {
                           VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_LAYOUT_UNDEFINED,
                           VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
   copy_buffer_image(&cb, staging_buffer,
-                    textureImages.images[textureImages.current_index],
-                    width, height);
+                    textureImages.images[textureImages.current_index], width,
+                    height);
   transition_image_layout(
       &cb, textureImages.images[textureImages.current_index],
       VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
@@ -1893,10 +1892,13 @@ void scene_load_resources(Scene *scene, Arena *arena) {
              STR_FMT(e->asset_id));
 
       Material default_mat = {0};
-      glm_vec3_copy((vec3){1.0f, 1.0f, 1.0f}, default_mat.Kd);
-      glm_vec3_copy((vec3){0.1f, 0.1f, 0.1f}, default_mat.Ka);
-      default_mat.d  = 1.0f;
-      default_mat.Ns = 32.0f;
+      glm_vec3_copy((vec3){0.5f, 0.5f, 0.5f}, default_mat.Kd);
+
+      glm_vec3_copy((vec3){0.05f, 0.05f, 0.05f}, default_mat.Ka);
+
+      default_mat.Ns = 128.0f;
+
+      default_mat.d = 1.0f;
 
       create_material_descriptor_set(&globalAssetStore, i, &default_mat,
                                      e->asset_id);
