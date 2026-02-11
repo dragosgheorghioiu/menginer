@@ -160,6 +160,59 @@ internal void register_lua_keys(lua_State *L) {
   lua_setglobal(L, "Key");
 }
 
+// Lua: api.translate(entity, x, y, z)
+int l_EntityTranslate(lua_State *L) {
+  Entity *e = (Entity *)lua_touserdata(L, 1);
+  f32 x     = (f32)lua_tonumber(L, 2);
+  f32 y     = (f32)lua_tonumber(L, 3);
+  f32 z     = (f32)lua_tonumber(L, 4);
+
+  if (e) {
+    entity_translate(e, (vec3){x, y, z});
+  }
+  return 0;
+}
+
+// Lua: api.rotate(entity, x, y, z)
+// Note: These are deltas (change in rotation), not absolute values.
+int l_EntityRotate(lua_State *L) {
+  Entity *e = (Entity *)lua_touserdata(L, 1);
+  f32 x     = (f32)lua_tonumber(L, 2);
+  f32 y     = (f32)lua_tonumber(L, 3);
+  f32 z     = (f32)lua_tonumber(L, 4);
+
+  if (e) {
+    entity_rotate(e, (vec3){x, y, z});
+  }
+  return 0;
+}
+
+// Lua: api.scale(entity, x, y, z)
+int l_EntityScale(lua_State *L) {
+  Entity *e = (Entity *)lua_touserdata(L, 1);
+  f32 x     = (f32)lua_tonumber(L, 2);
+  f32 y     = (f32)lua_tonumber(L, 3);
+  f32 z     = (f32)lua_tonumber(L, 4);
+
+  if (e) {
+    entity_scale(e, (vec3){x, y, z});
+  }
+  return 0;
+}
+
+int l_EntitySetScale(lua_State *L) {
+  Entity *e = (Entity *)lua_touserdata(L, 1);
+  f32 x     = (f32)lua_tonumber(L, 2);
+  f32 y     = (f32)lua_tonumber(L, 3);
+  f32 z     = (f32)lua_tonumber(L, 4);
+
+  if (e) {
+    vec3 scale = {x, y, z};
+    entity_set_scale(e, scale);
+  }
+  return 0;
+}
+
 void script_init(void) {
   L = luaL_newstate();
   luaL_openlibs(L);
@@ -171,6 +224,18 @@ void script_init(void) {
 
   lua_pushcfunction(L, l_IsKeyDown);
   lua_setfield(L, -2, "is_key_down");
+
+  lua_pushcfunction(L, l_EntityTranslate);
+  lua_setfield(L, -2, "translate");
+
+  lua_pushcfunction(L, l_EntityRotate);
+  lua_setfield(L, -2, "rotate");
+
+  lua_pushcfunction(L, l_EntityScale);
+  lua_setfield(L, -2, "scale");
+
+  lua_pushcfunction(L, l_EntitySetScale);
+  lua_setfield(L, -2, "set_scale");
 
   lua_setglobal(L, "api");
   register_lua_keys(L);

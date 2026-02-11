@@ -172,3 +172,7 @@ inline internal void _aabb_transform(AABB local, mat4 model, AABB *dest_world) {
   glm_vec3_sub(world_center, world_extent, dest_world->min);
   glm_vec3_add(world_center, world_extent, dest_world->max);
 }
+
+internal void entity_set_scale(Entity *entity, vec3 scale) {
+  glm_vec3_copy(scale, entity->scale);
+}

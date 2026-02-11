@@ -45,6 +45,8 @@ internal void entity_translate(Entity *entity, vec3 velocity);
 internal void entity_rotate(Entity *entity, vec3 delta_rotation);
 internal void entity_scale(Entity *entity, vec3 scale_factor);
 
+internal void entity_set_scale(Entity *entity, vec3 scale);
+
 internal void entity_add_child(Entity *parent, Entity *child);
 internal void entity_remove_parent(Entity *child);
 internal void entity_update_global(Entity *entity);

@@ -4,7 +4,7 @@ entity {
   position: 0 -1.0 1.5
   rotation: 0 180 0
   scale: 1 1 1
-  script: src/asset_store/assets/scripts/test.lua
+  script: src/asset_store/assets/scripts/spinner.lua
 }
 
 entity {
@@ -14,7 +14,7 @@ entity {
   position: 0 -0.4 3.5
   rotation: -90 0 0
   scale: 1 1 1
-  parent: 0
+  parent: 1
 }
 
 entity {
@@ -23,7 +23,7 @@ entity {
   position: 0 -0.4 1.5
   rotation: 0.0 45.0 0.0
   scale: 1.0 1.0 1.0
-  parent: 0
+  script: src/asset_store/assets/scripts/printer.lua
 }
 
 camera {
