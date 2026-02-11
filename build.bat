@@ -74,7 +74,7 @@ REM Compile all .c files.
 REM /MT: Static Runtime (Matches GLFW)
 REM /O2: Optimization
 REM /D_CRT_SECURE_NO_WARNINGS: Suppress errors about unsafe standard lib functions
-cl /nologo /c /O2 /MT /D_CRT_SECURE_NO_WARNINGS "%..\src\*.c%"
+cl /nologo /c /O2 /MT /D_CRT_SECURE_NO_WARNINGS "..\src\*.c"
 
 REM Remove standalone interpreter/compiler entry points
 if exist lua.obj del lua.obj
