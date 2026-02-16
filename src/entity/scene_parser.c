@@ -42,6 +42,7 @@ internal SceneFile *load_scene_file(Arena *allocator, const char *file_path) {
   String scale_key    = STR_LIT("scale:");
   String parent_key   = STR_LIT("parent:");
   String bounds_key   = STR_LIT("bounds:");
+
   String static_key   = STR_LIT("static:");
   String trigger_key  = STR_LIT("trigger:");
 

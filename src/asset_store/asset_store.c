@@ -22,7 +22,6 @@ internal void asset_store_init(Arena *arena, AssetStore *asset_store) {
 
 // NOTE: not final
 // - does not support comments in the middle of the line
-// - does not support triangulation
 // - does not support line elements
 internal void load_obj_file(AssetStore *asset_store, String key,
                             const char *file_path) {

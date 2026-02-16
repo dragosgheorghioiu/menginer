@@ -128,13 +128,13 @@ void setup_renderer(void) {
   create_render_pass();
 
   create_layout_binding();
-  create_texture_image_sampler();
   create_swapchain_image_views();
   create_command_pool();
   create_command_buffers();
   create_graphics_pipeline();
   create_sync_objects();
   create_uniform_buffers();
+  create_texture_image_sampler();
 
   f32 aspect = swapChainExtent.width / (f32)swapChainExtent.height;
 
@@ -330,10 +330,7 @@ inline internal void pick_vulkan_device(void) {
     if (!familyIndex.found)
       continue;
 
-    b32 presentSupport = 0;
-    vkGetPhysicalDeviceSurfaceSupportKHR(physical_devices[i], familyIndex.index,
-                                         surface, &presentSupport);
-    if (familyIndex.found && presentSupport) {
+    if (familyIndex.found) {
       physicalDevice = physical_devices[i];
       break;
     }
@@ -1894,9 +1891,7 @@ void scene_load_resources(Scene *scene, Arena *arena) {
       Material default_mat = {0};
       glm_vec3_copy((vec3){0.5f, 0.5f, 0.5f}, default_mat.Kd);
 
-      glm_vec3_copy((vec3){0.05f, 0.05f, 0.05f}, default_mat.Ka);
-
-      default_mat.Ns = 128.0f;
+      default_mat.Ns = 64.0f;
 
       default_mat.d = 1.0f;
 
